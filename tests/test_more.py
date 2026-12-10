@@ -324,6 +324,21 @@ class PeekableTests(PeekableMixinTests, TestCase):
             expected = iterable[1:][index]
             self.assertEqual(actual, expected, slice_args)
 
+    def test_slicing_negative_step_no_stop(self):
+        source = iter(range(100))
+        p = mi.peekable(source)
+        self.assertEqual(p[5::-1], [5, 4, 3, 2, 1, 0])
+        self.assertEqual(next(source), 6)
+
+        source = iter(range(100))
+        p = mi.peekable(source)
+        self.assertEqual(p[4::-2], [4, 2, 0])
+        self.assertEqual(next(source), 5)
+
+        # Works on an infinite source
+        p = mi.peekable(count())
+        self.assertEqual(p[3::-1], [3, 2, 1, 0])
+
     def test_slicing_error(self):
         iterable = '01234567'
         p = mi.peekable(iter(iterable))

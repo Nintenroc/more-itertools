@@ -450,23 +450,29 @@ class peekable:
     def _get_slice(self, index):
         # Normalize the slice's arguments
         step = 1 if (index.step is None) else index.step
+        open_ended_reverse = False
         if step > 0:
             start = 0 if (index.start is None) else index.start
             stop = maxsize if (index.stop is None) else index.stop
         elif step < 0:
             start = -1 if (index.start is None) else index.start
             stop = (-maxsize - 1) if (index.stop is None) else index.stop
+            # A non-negative start with no stop only needs items up to start.
+            open_ended_reverse = index.stop is None and start >= 0
         else:
             raise ValueError('slice step cannot be zero')
 
         # If either the start or stop index is negative, we'll need to cache
         # the rest of the iterable in order to slice from the right side.
-        if (start < 0) or (stop < 0):
+        if (start < 0) or (stop < 0 and not open_ended_reverse):
             self._cache.extend(self._it)
         # Otherwise we'll need to find the rightmost index and cache to that
         # point.
         else:
-            n = min(max(start, stop) + 1, maxsize)
+            if open_ended_reverse:
+                n = min(start + 1, maxsize)
+            else:
+                n = min(max(start, stop) + 1, maxsize)
             cache_len = len(self._cache)
             if n >= cache_len:
                 self._cache.extend(islice(self._it, n - cache_len))
