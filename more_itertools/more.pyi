@@ -114,6 +114,7 @@ __all__ = [
     'product_index',
     'raise_',
     'random_ordered_range',
+    'rank',
     'repeat_each',
     'repeat_last',
     'replace',
@@ -1020,3 +1021,8 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def rank(
+    iterable: Iterable[_T],
+    key: Callable[[_T], Any] | None = ...,
+    method: Literal['min', 'dense', 'ordinal'] = ...,
+) -> list[int]: ...

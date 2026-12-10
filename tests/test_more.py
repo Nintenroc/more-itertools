@@ -7533,6 +7533,31 @@ class TestSubfactorial(TestCase):
             mi.subfactorial(-1)  # negative input
 
 
+class RankTests(TestCase):
+    def test_methods(self):
+        data = [10, 30, 20, 20]
+        self.assertEqual(mi.rank(data), [1, 4, 2, 2])
+        self.assertEqual(mi.rank(data, method='min'), [1, 4, 2, 2])
+        self.assertEqual(mi.rank(data, method='dense'), [1, 3, 2, 2])
+        self.assertEqual(mi.rank(data, method='ordinal'), [1, 4, 2, 3])
+
+    def test_key_and_iterator(self):
+        self.assertEqual(mi.rank(iter('bca'), key=ord), [2, 3, 1])
+        self.assertEqual(
+            mi.rank(['aa', 'b', 'cc'], key=len, method='ordinal'), [2, 1, 3]
+        )
+
+    def test_empty(self):
+        for method in ('min', 'dense', 'ordinal'):
+            self.assertEqual(mi.rank([], method=method), [])
+
+    def test_bad_method(self):
+        with self.assertRaises(ValueError):
+            mi.rank([1, 2], method='max')
+        with self.assertRaises(ValueError):
+            mi.rank([], method='max')
+
+
 class TestRandomOrderedRange(TestCase):
     test_inputs = [
         (-1,),
