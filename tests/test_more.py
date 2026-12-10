@@ -6261,6 +6261,47 @@ class ClassifyUniqueTests(TestCase):
         )
 
 
+class LongestIncreasingSubsequenceTests(TestCase):
+    def test_basic(self):
+        f = mi.longest_increasing_subsequence
+        self.assertEqual(f([]), [])
+        self.assertEqual(f([1, 5, 2, 3, 0, 4]), [1, 2, 3, 4])
+        self.assertEqual(len(f([5, 4, 3])), 1)
+        self.assertEqual(f([2, 2, 2]), [2])
+        self.assertEqual(f([2, 2, 2], strict=False), [2, 2, 2])
+        self.assertEqual(f(iter('abc')), ['a', 'b', 'c'])
+
+    def test_key(self):
+        f = mi.longest_increasing_subsequence
+        self.assertEqual(
+            f(['a', 'bbb', 'cc', 'dddd'], key=len), ['a', 'cc', 'dddd']
+        )
+        self.assertEqual(f([3, -4, 1, -2, 5], key=abs), [1, -2, 5])
+
+    def test_against_brute_force(self):
+        rng = Random(1)
+        for strict in (True, False):
+            ok = (lambda a, b: a < b) if strict else (lambda a, b: a <= b)
+            for _ in range(200):
+                xs = [rng.randrange(6) for _ in range(rng.randrange(9))]
+                best = 0
+                for r in range(len(xs) + 1):
+                    for c in combinations(xs, r):
+                        if all(ok(a, b) for a, b in zip(c, c[1:])):
+                            best = r
+                got = mi.longest_increasing_subsequence(xs, strict=strict)
+                self.assertEqual(len(got), best)
+                self.assertTrue(all(ok(a, b) for a, b in zip(got, got[1:])))
+                it = iter(xs)
+                self.assertTrue(all(any(g == x for x in it) for g in got))
+
+    def test_large(self):
+        rng = Random(2)
+        xs = [rng.random() for _ in range(100_000)]
+        got = mi.longest_increasing_subsequence(xs)
+        self.assertTrue(all(a < b for a, b in zip(got, got[1:])))
+
+
 class LongestCommonPrefixTests(TestCase):
     def test_basic(self):
         iterables = [[1, 2], [1, 2, 3], [1, 2, 4]]

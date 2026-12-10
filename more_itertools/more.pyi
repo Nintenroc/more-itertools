@@ -943,6 +943,11 @@ def minmax(
 def longest_common_prefix(
     iterables: Iterable[Iterable[_T]],
 ) -> Iterator[_T]: ...
+def longest_increasing_subsequence(
+    iterable: Iterable[_T],
+    key: Callable[[_T], Any] | None = ...,
+    strict: bool = ...,
+) -> list[_T]: ...
 def iequals(*iterables: Iterable[Any]) -> bool: ...
 def constrained_batches(
     iterable: Iterable[_T],
