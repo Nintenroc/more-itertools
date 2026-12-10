@@ -1056,6 +1056,27 @@ class SubstringsIndexesTests(TestCase):
 
 
 class BucketTests(TestCase):
+    def test_falsy_validator(self):
+        class EmptyValidator(set):
+            def __call__(self, value):
+                return value == 10
+
+        validator = EmptyValidator()
+        self.assertFalse(validator)
+        iterable = [10, 20, 30, 11, 21, 31]
+        D = mi.bucket(
+            iterable, key=lambda x: 10 * (x // 10), validator=validator
+        )
+        self.assertIn(10, D)
+        self.assertNotIn(20, D)
+        self.assertEqual(list(D[20]), [])
+        self.assertEqual(list(D[10]), [10, 11])
+
+    def test_none_validator(self):
+        D = mi.bucket([1, 2, 3], key=lambda x: x, validator=None)
+        self.assertIn(2, D)
+        self.assertEqual(list(D[3]), [3])
+
     def test_basic(self):
         iterable = [10, 20, 30, 11, 21, 31, 12, 22, 23, 33]
         D = mi.bucket(iterable, key=lambda x: 10 * (x // 10))
