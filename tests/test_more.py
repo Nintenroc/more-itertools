@@ -5124,6 +5124,17 @@ class WindowedCompleteTests(TestCase):
 
 
 class AllUniqueTests(TestCase):
+    def test_falsey_key(self):
+        class FalseyKey:
+            def __call__(self, x):
+                return x.lower()
+
+            def __bool__(self):
+                return False
+
+        self.assertFalse(mi.all_unique(['A', 'B', 'C', 'b'], FalseyKey()))
+        self.assertTrue(mi.all_unique(['A', 'B', 'C', 'b'], None))
+
     def test_basic(self):
         for iterable, expected in [
             ([], True),
