@@ -7,6 +7,7 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
 from functools import cached_property, partial, wraps
+from bisect import bisect_left, bisect_right
 from heapq import heapify, heapreplace
 from itertools import (
     chain,
@@ -116,6 +117,7 @@ __all__ = [
     'last',
     'locate',
     'longest_common_prefix',
+    'longest_increasing_subsequence',
     'lstrip',
     'make_decorator',
     'map_except',
@@ -2620,6 +2622,48 @@ def longest_common_prefix(iterables):
 
     """
     return (c[0] for c in takewhile(all_equal, zip(*iterables)))
+
+
+def longest_increasing_subsequence(iterable, key=None, strict=True):
+    """Return a longest subsequence of *iterable* whose keys are increasing.
+
+    >>> longest_increasing_subsequence([1, 5, 2, 3, 0, 4])
+    [1, 2, 3, 4]
+
+    By default the subsequence is strictly increasing. Use ``strict=False``
+    to allow equal neighbors:
+
+    >>> longest_increasing_subsequence([1, 2, 2, 3, 1], strict=False)
+    [1, 2, 2, 3]
+
+    Items are compared by ``key(item)`` if *key* is given. If several
+    subsequences are equally long, any one of them may be returned.
+    An empty input gives an empty list. Runs in O(n log n) time.
+
+    """
+    items = list(iterable)
+    keys = items if key is None else [key(x) for x in items]
+    find = bisect_left if strict else bisect_right
+    tails = []  # tails[j]: smallest key ending an increasing run of length j+1
+    tail_idx = []
+    prev = [None] * len(items)
+    for i, k in enumerate(keys):
+        pos = find(tails, k)
+        if pos:
+            prev[i] = tail_idx[pos - 1]
+        if pos == len(tails):
+            tails.append(k)
+            tail_idx.append(i)
+        else:
+            tails[pos] = k
+            tail_idx[pos] = i
+    result = []
+    i = tail_idx[-1] if tail_idx else None
+    while i is not None:
+        result.append(items[i])
+        i = prev[i]
+    result.reverse()
+    return result
 
 
 def lstrip(iterable, pred):
