@@ -141,6 +141,7 @@ __all__ = [
     'product_index',
     'raise_',
     'random_ordered_range',
+    'rank',
     'repeat_each',
     'repeat_last',
     'replace',
@@ -1964,6 +1965,52 @@ def zip_offset(*iterables, offsets, longest=False, fillvalue=None):
         return zip_longest(*staggered, fillvalue=fillvalue)
 
     return zip(*staggered)
+
+
+def rank(iterable, key=None, method='min'):
+    """Return a list of the rank (starting at 1) of each item in *iterable*,
+    in input order, for an ascending sort by *key*.
+
+        >>> rank([10, 30, 20, 20])
+        [1, 4, 2, 2]
+
+    *key* works as in :func:`sorted`.
+
+        >>> rank(['a', 'ccc', 'bb'], key=len)
+        [1, 3, 2]
+
+    *method* controls how ties are ranked:
+
+    * ``'min'`` (default): tied items get the lowest rank of their group.
+    * ``'dense'``: like ``'min'``, but ranks have no gaps.
+    * ``'ordinal'``: ties are broken by order of appearance.
+
+        >>> rank([10, 30, 20, 20], method='dense')
+        [1, 3, 2, 2]
+        >>> rank([10, 30, 20, 20], method='ordinal')
+        [1, 4, 2, 3]
+
+    Any other *method* raises :exc:`ValueError`.
+    """
+    if method not in ('min', 'dense', 'ordinal'):
+        raise ValueError(f'unknown method: {method!r}')
+
+    items = list(iterable)
+    keys = items if key is None else list(map(key, items))
+    order = sorted(range(len(keys)), key=keys.__getitem__)
+
+    result = [0] * len(keys)
+    current = 0
+    prev = None
+    for position, index in enumerate(order, 1):
+        k = keys[index]
+        if method == 'ordinal':
+            current = position
+        elif position == 1 or k != prev:
+            current = position if method == 'min' else current + 1
+        result[index] = current
+        prev = k
+    return result
 
 
 def sort_together(
