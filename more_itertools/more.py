@@ -109,6 +109,7 @@ __all__ = [
     'interleave_randomly',
     'intersperse',
     'is_sorted',
+    'is_subsequence',
     'islice_extended',
     'iter_suppress',
     'iterate',
@@ -4109,6 +4110,42 @@ def is_sorted(iterable, key=None, reverse=False, strict=False):
     if reverse:
         b, a = a, b
     return all(map(lt, a, b)) if strict else not any(map(lt, b, a))
+
+
+def is_subsequence(needle, haystack):
+    """Return ``True`` if the items of *needle* appear in *haystack* in the
+    same order, not necessarily contiguously, and ``False`` otherwise.
+    Items are compared with ``==``.
+
+    >>> is_subsequence('ace', 'abcde')
+    True
+    >>> is_subsequence('aec', 'abcde')
+    False
+
+    Each item of *haystack* can match only one item of *needle*:
+
+    >>> is_subsequence('aa', 'abc')
+    False
+
+    An empty *needle* is always a subsequence, and *haystack* is not consumed
+    in that case. Otherwise *haystack* is consumed lazily, only until all of
+    *needle* has been found, so it may be infinite:
+
+    >>> from itertools import count
+    >>> is_subsequence([3, 5, 7], count())
+    True
+
+    """
+    haystack_it = None
+    for target in needle:
+        if haystack_it is None:
+            haystack_it = iter(haystack)
+        for item in haystack_it:
+            if item == target:
+                break
+        else:
+            return False
+    return True
 
 
 class AbortThread(BaseException):
