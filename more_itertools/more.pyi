@@ -114,6 +114,7 @@ __all__ = [
     'product_index',
     'raise_',
     'random_ordered_range',
+    'rank',
     'repeat_each',
     'repeat_last',
     'replace',
@@ -420,6 +421,11 @@ def zip_offset(
     longest: bool = ...,
     fillvalue: _U,
 ) -> Iterator[tuple[_T | _U, ...]]: ...
+def rank(
+    iterable: Iterable[_T],
+    key: Callable[[_T], Any] | None = ...,
+    method: Literal['min', 'dense', 'ordinal'] = ...,
+) -> list[int]: ...
 def sort_together(
     iterables: Iterable[Iterable[_T]],
     key_list: Iterable[int] = ...,
