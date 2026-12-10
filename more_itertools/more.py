@@ -461,7 +461,10 @@ class peekable:
 
         # If either the start or stop index is negative, we'll need to cache
         # the rest of the iterable in order to slice from the right side.
-        if (start < 0) or (stop < 0):
+        # (A negative step with no stop runs to the beginning, so it only
+        # needs items up to *start*.)
+        open_stop = (step < 0) and (index.stop is None)
+        if (start < 0) or ((stop < 0) and not open_stop):
             self._cache.extend(self._it)
         # Otherwise we'll need to find the rightmost index and cache to that
         # point.
