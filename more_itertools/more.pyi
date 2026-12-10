@@ -1020,3 +1020,8 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def merge_join(
+    left: Iterable[_T],
+    right: Iterable[_U],
+    key: Callable[[Any], Any] | None = ...,
+) -> Iterator[tuple[_T, _U]]: ...

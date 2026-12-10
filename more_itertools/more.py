@@ -122,6 +122,7 @@ __all__ = [
     'map_if',
     'map_reduce',
     'mark_ends',
+    'merge_join',
     'minmax',
     'nth_combination_with_replacement',
     'nth_or_last',
@@ -5681,3 +5682,51 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def _sorted_groups(iterable, key):
+    "Yield (key, list of items) groups, checking the input is sorted."
+    prev = _marker
+    for k, group in groupby(iterable, key):
+        if prev is not _marker and k < prev:
+            raise ValueError('input is not sorted in ascending order of key')
+        prev = k
+        yield k, list(group)
+
+
+def merge_join(left, right, key=None):
+    """Lazily join two sorted iterables, yielding ``(l, r)`` pairs for every
+    *l* in *left* and *r* in *right* whose keys are equal.
+
+        >>> list(merge_join([1, 2, 2, 4], [2, 3, 4, 4]))
+        [(2, 2), (2, 2), (4, 4), (4, 4)]
+
+    Both inputs must be sorted in ascending order of *key* (the items
+    themselves if *key* is ``None``). Groups of equal keys produce all
+    pairs, ordered by key, then by left item, then by right item.
+
+    Inputs are consumed only as far as needed, so infinite sorted inputs
+    are supported:
+
+        >>> from itertools import count
+        >>> list(islice(merge_join(count(), count(0, 3)), 3))
+        [(0, 0), (3, 3), (6, 6)]
+
+    A :exc:`ValueError` is raised if an item with a smaller key than the
+    previous one from the same input is read.
+    """
+    left_groups = _sorted_groups(left, key)
+    right_groups = _sorted_groups(right, key)
+    lg = next(left_groups, None)
+    rg = next(right_groups, None)
+    while lg is not None and rg is not None:
+        lk, litems = lg
+        rk, ritems = rg
+        if lk < rk:
+            lg = next(left_groups, None)
+        elif rk < lk:
+            rg = next(right_groups, None)
+        else:
+            yield from product(litems, ritems)
+            lg = next(left_groups, None)
+            rg = next(right_groups, None)
