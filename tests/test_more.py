@@ -2750,6 +2750,38 @@ class GroupByTransformTests(TestCase):
 
 
 class NumericRangeTests(TestCase):
+    def test_huge_eq_and_hash(self):
+        big = 10**30
+        cases = [
+            ((0, big, 2), (0, big - 1, 2)),
+            ((0, big, 2), (0, big, 3)),
+            ((0, big, 2), (1, big, 2)),
+            ((big, 0, -3), (big, 1, -3)),
+            ((0, big), (0, big + 1)),
+            ((0, big), (0, big)),
+            ((0, 0), (big, big)),
+        ]
+        for a, b in cases:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(
+                    mi.numeric_range(*a) == mi.numeric_range(*b),
+                    range(*a) == range(*b),
+                )
+                self.assertEqual(
+                    hash(mi.numeric_range(*a)) == hash(mi.numeric_range(*b)),
+                    hash(range(*a)) == hash(range(*b)),
+                )
+                self.assertEqual(hash(mi.numeric_range(*a)), hash(range(*a)))
+
+    def test_huge_dict_key_and_len(self):
+        r = mi.numeric_range(0, 10**30, 2)
+        d = {r: 1}
+        self.assertEqual(d[mi.numeric_range(0, 10**30 - 1, 2)], 1)
+        with self.assertRaises(OverflowError):
+            len(r)
+        with self.assertRaises(OverflowError):
+            len(range(0, 10**30, 2))
+
     def test_basic(self):
         for args, expected in [
             ((4,), [0, 1, 2, 3]),
