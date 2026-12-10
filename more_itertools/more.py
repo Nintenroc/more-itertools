@@ -7,6 +7,7 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
 from functools import cached_property, partial, wraps
+from bisect import bisect_left, bisect_right
 from heapq import heapify, heapreplace
 from itertools import (
     chain,
@@ -115,6 +116,7 @@ __all__ = [
     'join_mappings',
     'last',
     'locate',
+    'longest_increasing_subsequence',
     'longest_common_prefix',
     'lstrip',
     'make_decorator',
@@ -2557,6 +2559,56 @@ def mark_ends(iterable):
             a = b
             first = False
         yield first, True, a
+
+
+def longest_increasing_subsequence(iterable, key=None, strict=True):
+    """Return a longest subsequence of *iterable* whose keys are strictly
+    increasing, as a list of the original items in their original order.
+
+    >>> longest_increasing_subsequence([3, 1, 4, 1, 5, 9, 2, 6])
+    [1, 4, 5, 6]
+
+    If *key* is given, items are compared by ``key(item)``:
+
+    >>> longest_increasing_subsequence(['aaa', 'b', 'cc', 'dddd'], key=len)
+    ['b', 'cc', 'dddd']
+
+    With *strict* set to ``False``, the subsequence need only be
+    non-decreasing:
+
+    >>> longest_increasing_subsequence([1, 2, 2, 3], strict=False)
+    [1, 2, 2, 3]
+    >>> longest_increasing_subsequence([1, 2, 2, 3])
+    [1, 2, 3]
+
+    If several longest subsequences exist, any one of them may be returned.
+    An empty *iterable* gives an empty list. The running time is
+    O(n log n).
+    """
+    find = bisect_left if strict else bisect_right
+    items = []  # every item seen
+    tails = []  # tails[k]: smallest key ending a subsequence of length k+1
+    tail_idx = []  # tail_idx[k]: index in items of that tail's item
+    prev = []  # prev[i]: index of predecessor of items[i], or -1
+    for i, item in enumerate(iterable):
+        k = item if key is None else key(item)
+        pos = find(tails, k)
+        items.append(item)
+        prev.append(tail_idx[pos - 1] if pos else -1)
+        if pos == len(tails):
+            tails.append(k)
+            tail_idx.append(i)
+        else:
+            tails[pos] = k
+            tail_idx[pos] = i
+
+    result = []
+    i = tail_idx[-1] if tail_idx else -1
+    while i >= 0:
+        result.append(items[i])
+        i = prev[i]
+    result.reverse()
+    return result
 
 
 def locate(iterable, pred=bool, window_size=None):
