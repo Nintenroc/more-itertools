@@ -3452,6 +3452,70 @@ class MarkEndsTests(TestCase):
                 self.assertEqual(actual, expected)
 
 
+class LongestIncreasingSubsequenceTests(TestCase):
+    def _is_subsequence(self, sub, seq):
+        it = iter(seq)
+        return all(x in it for x in sub)
+
+    def test_basic(self):
+        lis = mi.longest_increasing_subsequence
+        self.assertEqual(lis([]), [])
+        self.assertEqual(lis([7]), [7])
+        self.assertEqual(lis([1, 2, 3]), [1, 2, 3])
+        self.assertEqual(len(lis([3, 1, 4, 1, 5, 9, 2, 6])), 4)
+        self.assertEqual(len(lis([5, 4, 3])), 1)
+
+    def test_strict(self):
+        lis = mi.longest_increasing_subsequence
+        self.assertEqual(len(lis([2, 2, 2])), 1)
+        self.assertEqual(lis([2, 2, 2], strict=False), [2, 2, 2])
+        self.assertEqual(lis([1, 2, 2, 3], strict=False), [1, 2, 2, 3])
+        self.assertEqual(lis([1, 2, 2, 3]), [1, 2, 3])
+
+    def test_key(self):
+        lis = mi.longest_increasing_subsequence
+        self.assertEqual(
+            lis(['aaa', 'b', 'cc', 'dddd'], key=len), ['b', 'cc', 'dddd']
+        )
+        self.assertEqual(len(lis([1, 5, 2, 4], key=lambda x: -x)), 2)
+
+    def test_iterator_and_original_items(self):
+        data = [(1, 'a'), (0, 'b'), (2, 'c')]
+        result = mi.longest_increasing_subsequence(
+            iter(data), key=itemgetter(0)
+        )
+        self.assertEqual(len(result), 2)
+        self.assertTrue(self._is_subsequence(result, data))
+
+    def test_against_brute_force(self):
+        lis = mi.longest_increasing_subsequence
+        rng = Random(1)
+        for _ in range(200):
+            seq = [rng.randrange(6) for _ in range(rng.randrange(9))]
+            for strict in (True, False):
+                if strict:
+                    ok = lambda a, b: a < b
+                else:
+                    ok = lambda a, b: a <= b
+                best = max(
+                    r
+                    for r in range(len(seq) + 1)
+                    for c in combinations(seq, r)
+                    if all(ok(a, b) for a, b in zip(c, c[1:]))
+                )
+                got = lis(seq, strict=strict)
+                self.assertEqual(len(got), best)
+                self.assertTrue(all(ok(a, b) for a, b in zip(got, got[1:])))
+                self.assertTrue(self._is_subsequence(got, seq))
+
+    def test_large(self):
+        rng = Random(0)
+        seq = [rng.randrange(10**9) for _ in range(100_000)]
+        result = mi.longest_increasing_subsequence(seq)
+        self.assertTrue(all(a < b for a, b in zip(result, result[1:])))
+        self.assertTrue(self._is_subsequence(result, seq))
+
+
 class LocateTests(TestCase):
     def test_default_pred(self):
         iterable = [0, 1, 1, 0, 1, 0, 0]
