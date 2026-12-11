@@ -4992,6 +4992,33 @@ class BarelySortable:
         return int(self.value)
 
 
+class IsSubsequenceTests(TestCase):
+    def test_true(self):
+        self.assertTrue(mi.is_subsequence('ace', 'abcde'))
+        self.assertTrue(mi.is_subsequence([1, 3], iter([1, 2, 3])))
+        self.assertTrue(mi.is_subsequence('abc', 'abc'))
+
+    def test_false(self):
+        self.assertFalse(mi.is_subsequence('aec', 'abcde'))
+        self.assertFalse(mi.is_subsequence('abcd', 'abc'))
+        self.assertFalse(mi.is_subsequence('a', ''))
+
+    def test_single_match_per_item(self):
+        self.assertFalse(mi.is_subsequence('aa', 'abc'))
+        self.assertTrue(mi.is_subsequence('aa', 'aba'))
+
+    def test_empty_needle_not_consuming(self):
+        haystack = iter('abc')
+        self.assertTrue(mi.is_subsequence('', haystack))
+        self.assertEqual(list(haystack), ['a', 'b', 'c'])
+
+    def test_infinite_haystack(self):
+        self.assertTrue(mi.is_subsequence([3, 5], count()))
+        haystack = iter(range(10))
+        self.assertTrue(mi.is_subsequence(iter([2, 4]), haystack))
+        self.assertEqual(next(haystack), 5)
+
+
 class IsSortedTests(TestCase):
     def test_basic(self):
         for iterable, kwargs, expected in [

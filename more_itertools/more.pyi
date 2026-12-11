@@ -82,6 +82,7 @@ __all__ = [
     'interleave_randomly',
     'intersperse',
     'is_sorted',
+    'is_subsequence',
     'islice_extended',
     'iter_suppress',
     'iterate',
@@ -764,6 +765,7 @@ def sample(
     counts: Iterable[int] | None = ...,
     strict: bool = False,
 ) -> list[_T]: ...
+def is_subsequence(needle: Iterable[Any], haystack: Iterable[Any]) -> bool: ...
 def is_sorted(
     iterable: Iterable[_T],
     key: Callable[[_T], _U] | None = ...,

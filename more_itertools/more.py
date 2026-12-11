@@ -109,6 +109,7 @@ __all__ = [
     'interleave_randomly',
     'intersperse',
     'is_sorted',
+    'is_subsequence',
     'islice_extended',
     'iter_suppress',
     'iterate',
@@ -4077,6 +4078,38 @@ def sample(iterable, k, weights=None, *, counts=None, strict=False):
 
     else:
         return _sample_unweighted(iterator, k, strict)
+
+
+def is_subsequence(needle, haystack):
+    """Return ``True`` if the items of *needle* appear in *haystack* in the
+    same order, though not necessarily contiguously, and ``False`` otherwise.
+    Items are compared with ``==``.
+
+    >>> is_subsequence('ace', 'abcde')
+    True
+    >>> is_subsequence('aec', 'abcde')
+    False
+
+    Each item of *haystack* can match only one item of *needle*:
+
+    >>> is_subsequence('aa', 'abc')
+    False
+
+    An empty *needle* is always a subsequence. *haystack* is consumed lazily,
+    and only until all of *needle* has been found, so it may be infinite:
+
+    >>> is_subsequence([3, 5], count())
+    True
+    """
+    needle = iter(needle)
+    hay = iter(haystack)
+    for target in needle:
+        for item in hay:
+            if item == target:
+                break
+        else:
+            return False
+    return True
 
 
 def is_sorted(iterable, key=None, reverse=False, strict=False):
