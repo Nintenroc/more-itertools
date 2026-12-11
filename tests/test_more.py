@@ -3452,6 +3452,60 @@ class MarkEndsTests(TestCase):
                 self.assertEqual(actual, expected)
 
 
+class LongestIncreasingSubsequenceTests(TestCase):
+    def test_basic(self):
+        lis = mi.longest_increasing_subsequence
+        self.assertEqual(lis([]), [])
+        self.assertEqual(lis([5]), [5])
+        self.assertEqual(len(lis([3, 1, 4, 1, 5, 9, 2, 6])), 4)
+        self.assertEqual(lis(range(5)), [0, 1, 2, 3, 4])
+        self.assertEqual(len(lis([5, 4, 3, 2, 1])), 1)
+
+    def test_strict(self):
+        lis = mi.longest_increasing_subsequence
+        self.assertEqual(len(lis([1, 2, 2, 3])), 3)
+        self.assertEqual(lis([1, 2, 2, 3], strict=False), [1, 2, 2, 3])
+        self.assertEqual(lis([2, 2, 2], strict=False), [2, 2, 2])
+        self.assertEqual(len(lis([2, 2, 2])), 1)
+
+    def test_key(self):
+        lis = mi.longest_increasing_subsequence
+        self.assertEqual(
+            lis(['a', 'bb', 'c', 'ddd'], key=len), ['a', 'bb', 'ddd']
+        )
+        self.assertEqual(len(lis([1, 2, 3], key=lambda x: -x)), 1)
+        self.assertEqual(lis([3, 2, 1], key=lambda x: -x), [3, 2, 1])
+
+    def test_brute_force(self):
+        lis = mi.longest_increasing_subsequence
+        rng = Random(1)
+        for _ in range(200):
+            data = [rng.randrange(6) for _ in range(rng.randrange(9))]
+            for strict in (True, False):
+
+                def ok(seq):
+                    pairs = list(zip(seq, seq[1:]))
+                    return all(a < b if strict else a <= b for a, b in pairs)
+
+                best = max(
+                    n
+                    for n in range(len(data) + 1)
+                    for c in combinations(data, n)
+                    if ok(c)
+                )
+                got = lis(iter(data), strict=strict)
+                self.assertEqual(len(got), best)
+                self.assertTrue(ok(got))
+                it = iter(data)
+                self.assertTrue(all(x in it for x in got))  # subsequence
+
+    def test_large(self):
+        rng = Random(0)
+        data = [rng.randrange(10**9) for _ in range(100_000)]
+        result = mi.longest_increasing_subsequence(data)
+        self.assertTrue(all(a < b for a, b in zip(result, result[1:])))
+
+
 class LocateTests(TestCase):
     def test_default_pred(self):
         iterable = [0, 1, 1, 0, 1, 0, 0]
