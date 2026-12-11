@@ -154,6 +154,7 @@ __all__ = [
     'side_effect',
     'sized_iterator',
     'sliced',
+    'sliding_window_max',
     'sort_together',
     'split_after',
     'split_at',
@@ -5681,3 +5682,39 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def sliding_window_max(iterable, n, key=None):
+    """Yield the maximum item of each window of *n* consecutive items.
+
+        >>> list(sliding_window_max([1, 3, -1, -3, 5, 3, 6, 7], 3))
+        [3, 3, 5, 5, 6, 7]
+
+    If *key* is given, items are compared by ``key(item)``. When several items
+    in a window are maximal, the first one is yielded, as with :func:`max`.
+
+        >>> list(sliding_window_max(['a', 'bb', 'cc', 'd'], 2, key=len))
+        ['bb', 'bb', 'cc']
+
+    Nothing is yielded if there are fewer than *n* items. Input is consumed
+    lazily, so infinite iterables work, and each item takes O(1) amortized
+    time. A :exc:`ValueError` is raised immediately if *n* is less than 1.
+    """
+    if n < 1:
+        raise ValueError('n must be at least 1')
+    return _sliding_window_max(iterable, n, key)
+
+
+def _sliding_window_max(iterable, n, key):
+    # Monotonic deque of (index, keyvalue, item); keyvalues strictly decrease
+    # from front to back, so the front is the first maximal item.
+    window = deque()
+    for i, item in enumerate(iterable):
+        k = item if key is None else key(item)
+        while window and window[-1][1] < k:
+            window.pop()
+        window.append((i, k, item))
+        if window[0][0] <= i - n:
+            window.popleft()
+        if i >= n - 1:
+            yield window[0][2]

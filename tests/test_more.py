@@ -7561,3 +7561,51 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class SlidingWindowMaxTests(TestCase):
+    def test_basic(self):
+        actual = list(mi.sliding_window_max([1, 3, -1, -3, 5, 3, 6, 7], 3))
+        self.assertEqual(actual, [3, 3, 5, 5, 6, 7])
+
+    def test_n_one(self):
+        self.assertEqual(list(mi.sliding_window_max([2, 1, 3], 1)), [2, 1, 3])
+
+    def test_too_short(self):
+        self.assertEqual(list(mi.sliding_window_max([1, 2], 3)), [])
+        self.assertEqual(list(mi.sliding_window_max([], 1)), [])
+
+    def test_key_and_ties(self):
+        items = ['a', 'bb', 'cc', 'd', 'ee']
+        actual = list(mi.sliding_window_max(items, 3, key=len))
+        self.assertEqual(actual, ['bb', 'bb', 'cc'])
+        a, b = [0], [0]
+        actual = list(mi.sliding_window_max([a, b], 2, key=lambda x: x[0]))
+        self.assertIs(actual[0], a)
+
+    def test_matches_brute_force(self):
+        from random import Random
+
+        rng = Random(1)
+        data = [rng.randrange(10) for _ in range(200)]
+        for n in (1, 2, 5, 17, 200):
+            expected = [max(data[i : i + n]) for i in range(len(data) - n + 1)]
+            self.assertEqual(list(mi.sliding_window_max(data, n)), expected)
+
+    def test_invalid_n(self):
+        def gen():
+            raise AssertionError('read')
+            yield
+
+        for n in (0, -1):
+            with self.assertRaises(ValueError):
+                mi.sliding_window_max(gen(), n)
+
+    def test_infinite_and_lazy(self):
+        it = mi.sliding_window_max(count(), 3)
+        self.assertEqual(mi.take(4, it), [2, 3, 4, 5])
+
+    def test_performance(self):
+        data = range(300_000, 0, -1)
+        result = mi.ilen(mi.sliding_window_max(data, 5000))
+        self.assertEqual(result, 300_000 - 4999)
