@@ -7561,3 +7561,36 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class ToposortTests(TestCase):
+    def test_example(self):
+        self.assertEqual(
+            mi.toposort({'c': ['a'], 'b': [], 'a': []}), ['a', 'c', 'b']
+        )
+
+    def test_empty(self):
+        self.assertEqual(mi.toposort({}), [])
+
+    def test_dependency_only_nodes(self):
+        self.assertEqual(mi.toposort({'a': ['b', 'c']}), ['b', 'c', 'a'])
+
+    def test_duplicates(self):
+        self.assertEqual(mi.toposort({'a': ['b', 'b'], 'b': []}), ['b', 'a'])
+
+    def test_order_by_first_appearance(self):
+        deps = {'x': ['z'], 'y': [], 'z': [], 'w': ['y']}
+        self.assertEqual(mi.toposort(deps), ['z', 'x', 'y', 'w'])
+
+    def test_cycle(self):
+        with self.assertRaises(ValueError):
+            mi.toposort({'a': ['b'], 'b': ['c'], 'c': ['a']})
+
+    def test_self_cycle(self):
+        with self.assertRaises(ValueError):
+            mi.toposort({'a': ['a']})
+
+    def test_long_chain(self):
+        n = 100_000
+        deps = {i: [i + 1] for i in range(n)}
+        self.assertEqual(mi.toposort(deps), list(range(n, -1, -1)))
