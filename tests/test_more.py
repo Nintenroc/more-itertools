@@ -5582,6 +5582,40 @@ class CombinationWithReplacementIndexTests(TestCase):
             mi.combination_with_replacement_index(tuple('axe'), 'abcde')
 
 
+class DistinctPermutationIndexTests(TestCase):
+    def test_example(self):
+        self.assertEqual(mi.distinct_permutation_index('aab', 'aba'), 1)
+
+    def test_exhaustive(self):
+        for items in ('', 'a', 'aab', 'abcabc', 'aabbbc', (3, 1, 1, 2, 3)):
+            perms = list(mi.distinct_permutations(sorted(items)))
+            for i, p in enumerate(perms):
+                self.assertEqual(
+                    mi.distinct_permutation_index(iter(items), iter(p)), i
+                )
+
+    def test_invalid(self):
+        for a, b in (('aab', 'abb'), ('aab', 'aa'), ('aa', 'aab'), ('a', 'b')):
+            with self.assertRaises(ValueError):
+                mi.distinct_permutation_index(a, b)
+
+    def test_large(self):
+        import random
+        import time
+
+        rng = random.Random(1)
+        items = [rng.randrange(6) for _ in range(400)]
+        start = time.time()
+        for _ in range(20):
+            perm = items[:]
+            rng.shuffle(perm)
+            mi.distinct_permutation_index(items, perm)
+        self.assertLess(time.time() - start, 10)
+        self.assertEqual(
+            mi.distinct_permutation_index(items, sorted(items)), 0
+        )
+
+
 class PermutationIndexTests(TestCase):
     def test_r_less_than_n(self):
         iterable = 'abcdefg'

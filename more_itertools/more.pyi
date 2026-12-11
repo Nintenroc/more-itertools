@@ -59,6 +59,7 @@ __all__ = [
     'dft',
     'difference',
     'distinct_combinations',
+    'distinct_permutation_index',
     'distinct_permutations',
     'distribute',
     'divide',
@@ -820,6 +821,9 @@ def combination_index(
 ) -> int: ...
 def combination_with_replacement_index(
     element: Iterable[_T], iterable: Iterable[_T]
+) -> int: ...
+def distinct_permutation_index(
+    iterable: Iterable[_T], permutation: Iterable[_T]
 ) -> int: ...
 def permutation_index(
     element: Iterable[_T], iterable: Iterable[_T]
