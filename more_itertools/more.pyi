@@ -143,6 +143,7 @@ __all__ = [
     'synchronized',
     'takewhile_inclusive',
     'time_limited',
+    'toposort',
     'unique_in_window',
     'unique_to_each',
     'unzip',
@@ -1020,3 +1021,6 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def toposort(
+    dependencies: Mapping[_T, Iterable[_T]],
+) -> list[_T]: ...

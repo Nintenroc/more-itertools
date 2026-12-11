@@ -7,7 +7,7 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
 from functools import cached_property, partial, wraps
-from heapq import heapify, heapreplace
+from heapq import heapify, heappop, heappush, heapreplace
 from itertools import (
     chain,
     combinations,
@@ -170,6 +170,7 @@ __all__ = [
     'synchronized',
     'takewhile_inclusive',
     'time_limited',
+    'toposort',
     'unique_in_window',
     'unique_to_each',
     'unzip',
@@ -5681,3 +5682,65 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def toposort(dependencies):
+    """Return a list of all nodes, each after all of the nodes it depends on.
+
+    *dependencies* maps each node to an iterable of the nodes it depends on.
+    Nodes that only appear as dependencies are included in the output.
+
+    >>> toposort({'c': ['a'], 'b': [], 'a': []})
+    ['a', 'c', 'b']
+
+    Among the nodes that are ready to be placed, the one that appeared first
+    when scanning the mapping (each key, then its dependencies in order) is
+    placed next. Duplicate dependencies are allowed.
+
+    A :exc:`ValueError` is raised if there is a cycle, including a node that
+    depends on itself.
+
+    >>> toposort({'a': ['b'], 'b': ['a']})
+    Traceback (most recent call last):
+    ...
+    ValueError: dependencies contain a cycle
+
+    Runs in O((V + E) log V) time.
+    """
+    index = {}
+    nodes = []
+    dependents = []
+    remaining = []
+
+    def add(node):
+        if node not in index:
+            index[node] = len(nodes)
+            nodes.append(node)
+            dependents.append([])
+            remaining.append(0)
+        return index[node]
+
+    for node, deps in dependencies.items():
+        i = add(node)
+        seen = set()
+        for dep in deps:
+            j = add(dep)
+            if j not in seen:
+                seen.add(j)
+                dependents[j].append(i)
+                remaining[i] += 1
+
+    ready = [i for i, count in enumerate(remaining) if count == 0]
+    heapify(ready)
+    result = []
+    while ready:
+        i = heappop(ready)
+        result.append(nodes[i])
+        for k in dependents[i]:
+            remaining[k] -= 1
+            if remaining[k] == 0:
+                heappush(ready, k)
+
+    if len(result) != len(nodes):
+        raise ValueError('dependencies contain a cycle')
+    return result
