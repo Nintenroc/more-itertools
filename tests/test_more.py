@@ -7561,3 +7561,32 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class RankTests(TestCase):
+    def test_min(self):
+        self.assertEqual(mi.rank([10, 30, 20, 20]), [1, 4, 2, 2])
+
+    def test_dense(self):
+        self.assertEqual(
+            mi.rank([10, 30, 20, 20], method='dense'), [1, 3, 2, 2]
+        )
+
+    def test_ordinal(self):
+        self.assertEqual(
+            mi.rank([10, 30, 20, 20], method='ordinal'), [1, 4, 2, 3]
+        )
+
+    def test_key(self):
+        self.assertEqual(mi.rank(['bb', 'a', 'cc'], key=len), [2, 1, 2])
+
+    def test_empty(self):
+        for method in ('min', 'dense', 'ordinal'):
+            self.assertEqual(mi.rank([], method=method), [])
+
+    def test_bad_method(self):
+        with self.assertRaises(ValueError):
+            mi.rank([1, 2], method='max')
+
+    def test_iterator(self):
+        self.assertEqual(mi.rank(iter('bab')), [2, 1, 2])
