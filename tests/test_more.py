@@ -5152,6 +5152,18 @@ class AllUniqueTests(TestCase):
         iterable = ['A', 'B', 'C', 'b']
         self.assertEqual(mi.all_unique(iterable, lambda x: x), True)
         self.assertEqual(mi.all_unique(iterable, str.lower), False)
+        self.assertEqual(mi.all_unique(iterable, None), True)
+
+    def test_falsey_key(self):
+        class FalseyKey:
+            def __bool__(self):
+                return False
+
+            def __call__(self, x):
+                return x.lower()
+
+        iterable = ['A', 'B', 'C', 'b']
+        self.assertEqual(mi.all_unique(iterable, FalseyKey()), False)
 
     def test_infinite(self):
         self.assertEqual(mi.all_unique(mi.prepend(3, count())), False)
