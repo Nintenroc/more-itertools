@@ -1020,3 +1020,6 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def interval_union(
+    intervals: Iterable[tuple[_T, _T]],
+) -> list[tuple[_T, _T]]: ...

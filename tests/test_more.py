@@ -7561,3 +7561,40 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class IntervalUnionTests(TestCase):
+    def test_basic(self):
+        self.assertEqual(
+            mi.interval_union([(5, 8), (1, 3), (2, 4)]), [(1, 4), (5, 8)]
+        )
+
+    def test_empty(self):
+        self.assertEqual(mi.interval_union([]), [])
+
+    def test_empty_intervals_ignored(self):
+        self.assertEqual(mi.interval_union([(3, 3), (5, 1)]), [])
+
+    def test_touching_merged(self):
+        self.assertEqual(mi.interval_union([(2, 3), (1, 2)]), [(1, 3)])
+
+    def test_contained(self):
+        self.assertEqual(mi.interval_union([(1, 10), (2, 3)]), [(1, 10)])
+
+    def test_floats(self):
+        self.assertEqual(
+            mi.interval_union([(0.5, 1.5), (1.5, 2.5), (3.0, 4.0)]),
+            [(0.5, 2.5), (3.0, 4.0)],
+        )
+
+    def test_iterator_input(self):
+        data = iter([(1, 2), (4, 5)])
+        self.assertEqual(mi.interval_union(data), [(1, 2), (4, 5)])
+
+    def test_large(self):
+        rng = Random(1)
+        starts = [rng.randrange(10**7) for _ in range(300_000)]
+        data = [(a, a + rng.randrange(1, 5)) for a in starts]
+        result = mi.interval_union(data)
+        for (_, e1), (s2, _) in zip(result, result[1:]):
+            self.assertLess(e1, s2)

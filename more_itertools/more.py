@@ -109,6 +109,7 @@ __all__ = [
     'interleave_randomly',
     'intersperse',
     'is_sorted',
+    'interval_union',
     'islice_extended',
     'iter_suppress',
     'iterate',
@@ -5681,3 +5682,34 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def interval_union(intervals):
+    """Return the union of half-open intervals as a sorted list of disjoint
+    ``(start, end)`` tuples.
+
+    >>> interval_union([(5, 8), (1, 3), (2, 4)])
+    [(1, 4), (5, 8)]
+
+    Empty intervals (where *start* >= *end*) are ignored, and intervals that
+    touch are merged:
+
+    >>> interval_union([(1, 2), (2, 3), (7, 7), (9, 4)])
+    [(1, 3)]
+
+    Any mutually comparable numbers can be used:
+
+    >>> interval_union([(0.5, 1.5), (1.5, 2.0)])
+    [(0.5, 2.0)]
+
+    This takes O(n log n) time.
+    """
+    items = sorted((a, b) for a, b in intervals if a < b)
+    result = []
+    for start, end in items:
+        if result and start <= result[-1][1]:
+            if end > result[-1][1]:
+                result[-1] = (result[-1][0], end)
+        else:
+            result.append((start, end))
+    return result
