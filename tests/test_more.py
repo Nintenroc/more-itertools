@@ -7561,3 +7561,56 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class DiagonalProductTests(TestCase):
+    def test_infinite(self):
+        actual = list(islice(mi.diagonal_product(count(), 'ab'), 5))
+        expected = [(0, 'a'), (0, 'b'), (1, 'a'), (1, 'b'), (2, 'a')]
+        self.assertEqual(actual, expected)
+
+    def test_finite_matches_product(self):
+        from itertools import product
+
+        for lens in [(3,), (2, 3), (3, 1, 2), (1, 1), (4, 4, 2)]:
+            iterables = [range(x) for x in lens]
+            actual = list(mi.diagonal_product(*iterables))
+            self.assertEqual(sorted(actual), sorted(product(*iterables)))
+            self.assertEqual(len(actual), len(set(actual)))
+            sums = [sum(t) for t in actual]
+            self.assertEqual(sums, sorted(sums))
+
+    def test_order(self):
+        actual = list(mi.diagonal_product(range(3), range(3)))
+        expected = [
+            (0, 0), (0, 1), (1, 0), (0, 2), (1, 1), (2, 0),
+            (1, 2), (2, 1), (2, 2),
+        ]  # fmt: skip
+        self.assertEqual(actual, expected)
+
+    def test_no_iterables(self):
+        self.assertEqual(list(mi.diagonal_product()), [()])
+
+    def test_empty(self):
+        self.assertEqual(list(mi.diagonal_product([], 'ab')), [])
+        self.assertEqual(list(mi.diagonal_product(count(), [])), [])
+        self.assertEqual(list(mi.diagonal_product([], count())), [])
+
+    def test_two_infinite(self):
+        actual = list(islice(mi.diagonal_product(count(), count()), 6))
+        expected = [(0, 0), (0, 1), (1, 0), (0, 2), (1, 1), (2, 0)]
+        self.assertEqual(actual, expected)
+
+    def test_laziness(self):
+        for s in range(5):
+            reads = [0, 0]
+
+            def gen(k):
+                for i in count():
+                    reads[k] += 1
+                    yield i
+
+            it = mi.diagonal_product(gen(0), gen(1))
+            for _ in range((s + 1) * (s + 2) // 2):
+                next(it)
+            self.assertLessEqual(max(reads), s + 1)

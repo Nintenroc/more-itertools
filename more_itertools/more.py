@@ -85,6 +85,7 @@ __all__ = [
     'derangements',
     'dft',
     'difference',
+    'diagonal_product',
     'distinct_combinations',
     'distinct_permutations',
     'distribute',
@@ -3786,6 +3787,71 @@ def iequals(*iterables):
         return all(map(all_equal, zip(*iterables, strict=True)))
     except ValueError:
         return False
+
+
+def diagonal_product(*iterables):
+    """Cartesian product that also works with infinite iterables.
+
+    Tuples are yielded ordered by the sum of the indices of their items,
+    then by those indices in lexicographic order:
+
+        >>> from itertools import count, islice
+        >>> list(islice(diagonal_product(count(), 'ab'), 5))
+        [(0, 'a'), (0, 'b'), (1, 'a'), (1, 'b'), (2, 'a')]
+
+    Every tuple is yielded exactly once. If all of the iterables are finite
+    the output terminates; if any is empty there is no output:
+
+        >>> list(diagonal_product('ab', range(2)))
+        [('a', 0), ('a', 1), ('b', 0), ('b', 1)]
+        >>> list(diagonal_product())
+        [()]
+
+    Inputs are read lazily: after all tuples with index sum up to *s* have
+    been yielded, no input has been read beyond *s* + 1 items.
+    """
+    n = len(iterables)
+    if n == 0:
+        yield ()
+        return
+
+    iterators = [iter(it) for it in iterables]
+    caches = [[] for _ in iterators]
+    done = [False] * n
+
+    def fill(k, size):
+        cache = caches[k]
+        if not done[k]:
+            it = iterators[k]
+            while len(cache) < size:
+                try:
+                    cache.append(next(it))
+                except StopIteration:
+                    done[k] = True
+                    break
+
+    def build(k, remaining):
+        # Yield index tuples for iterables k.. summing to *remaining*
+        size = len(caches[k])
+        if k == n - 1:
+            if remaining < size:
+                yield (remaining,)
+            return
+        for i in range(min(remaining, size - 1) + 1):
+            for rest in build(k + 1, remaining - i):
+                yield (i,) + rest
+
+    s = 0
+    while True:
+        for k in range(n):
+            fill(k, s + 1)
+        if any(not c for c in caches):
+            return
+        if all(done) and s > sum(len(c) - 1 for c in caches):
+            return
+        for indices in build(0, s):
+            yield tuple(caches[k][i] for k, i in enumerate(indices))
+        s += 1
 
 
 def distinct_combinations(iterable, r):
