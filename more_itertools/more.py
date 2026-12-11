@@ -122,6 +122,7 @@ __all__ = [
     'map_if',
     'map_reduce',
     'mark_ends',
+    'merge_join',
     'minmax',
     'nth_combination_with_replacement',
     'nth_or_last',
@@ -5177,6 +5178,70 @@ def iter_suppress(iterable, *exceptions):
         yield from iterable
     except exceptions:
         return
+
+
+def merge_join(left, right, key=None):
+    """Lazily join two sorted iterables, yielding ``(l, r)`` pairs for every
+    item *l* of *left* and *r* of *right* whose keys are equal.
+
+    Both inputs must be sorted in ascending order of *key* (the items
+    themselves if *key* is ``None``).
+
+    >>> list(merge_join([1, 2, 2, 4], [2, 3, 4, 4]))
+    [(2, 2), (2, 2), (4, 4), (4, 4)]
+
+    Groups of equal keys produce every combination, in increasing key order,
+    then left order, then right order.
+
+    Inputs are consumed lazily, so infinite sorted iterables may be used:
+
+    >>> from itertools import count, islice
+    >>> list(islice(merge_join(count(), count(0, 3)), 3))
+    [(0, 0), (3, 3), (6, 6)]
+
+    A :exc:`ValueError` is raised if an item is read whose key is smaller
+    than the previous key of the same input.
+    """
+    if key is None:
+
+        def key(x):
+            return x
+
+    def keyed(iterable):
+        prev = _marker
+        for item in iterable:
+            k = key(item)
+            if prev is not _marker and k < prev:
+                raise ValueError('input is not sorted')
+            prev = k
+            yield k, item
+
+    def groups(iterable):
+        # Yield (key, [items]) for each run of equal keys
+        it = keyed(iterable)
+        for k, item in it:
+            group = [item]
+            for k2, item2 in it:
+                if k2 == k:
+                    group.append(item2)
+                else:
+                    yield k, group
+                    k, group = k2, [item2]
+            yield k, group
+
+    left_groups = groups(left)
+    right_groups = groups(right)
+    lg = next(left_groups, None)
+    rg = next(right_groups, None)
+    while lg is not None and rg is not None:
+        if lg[0] == rg[0]:
+            yield from product(lg[1], rg[1])
+            lg = next(left_groups, None)
+            rg = next(right_groups, None)
+        elif lg[0] < rg[0]:
+            lg = next(left_groups, None)
+        else:
+            rg = next(right_groups, None)
 
 
 def filter_map(func, iterable):
