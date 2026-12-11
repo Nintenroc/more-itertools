@@ -141,6 +141,7 @@ __all__ = [
     'product_index',
     'raise_',
     'random_ordered_range',
+    'rank',
     'repeat_each',
     'repeat_last',
     'replace',
@@ -5681,3 +5682,45 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def rank(iterable, key=None, method='min'):
+    """Return the 1-based rank of each item, in input order, for an
+    ascending sort by *key* (the items themselves if *key* is ``None``).
+
+    By default, tied items all get the lowest rank of their group:
+
+        >>> rank([10, 30, 20, 20])
+        [1, 4, 2, 2]
+
+    With ``method='dense'``, ranks have no gaps:
+
+        >>> rank([10, 30, 20, 20], method='dense')
+        [1, 3, 2, 2]
+
+    With ``method='ordinal'``, ties are broken by order of appearance:
+
+        >>> rank([10, 30, 20, 20], method='ordinal')
+        [1, 4, 2, 3]
+
+    A *key* function may be given:
+
+        >>> rank(['bb', 'a', 'ccc'], key=len)
+        [2, 1, 3]
+
+    Any other *method* raises :exc:`ValueError`.
+    """
+    if method not in ('min', 'dense', 'ordinal'):
+        raise ValueError(f'unknown method: {method!r}')
+    items = list(iterable)
+    keys = items if key is None else [key(x) for x in items]
+    order = sorted(range(len(keys)), key=keys.__getitem__)
+    ranks = [0] * len(keys)
+    current = 0
+    prev = None
+    for position, index in enumerate(order, 1):
+        if position == 1 or keys[index] != prev:
+            current = current + 1 if method == 'dense' else position
+            prev = keys[index]
+        ranks[index] = position if method == 'ordinal' else current
+    return ranks
