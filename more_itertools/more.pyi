@@ -569,6 +569,11 @@ def count_cycle(
 def mark_ends(
     iterable: Iterable[_T],
 ) -> Iterable[tuple[bool, bool, _T]]: ...
+def longest_increasing_subsequence(
+    iterable: Iterable[_T],
+    key: Callable[[_T], Any] | None = ...,
+    strict: bool = ...,
+) -> list[_T]: ...
 def locate(
     iterable: Iterable[_T],
     pred: Callable[..., Any] = ...,

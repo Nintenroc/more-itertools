@@ -3,6 +3,7 @@ __lazy_modules__ = frozenset({'queue', 'threading'})
 import math
 import types
 
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
@@ -115,6 +116,7 @@ __all__ = [
     'join_mappings',
     'last',
     'locate',
+    'longest_increasing_subsequence',
     'longest_common_prefix',
     'lstrip',
     'make_decorator',
@@ -2557,6 +2559,52 @@ def mark_ends(iterable):
             a = b
             first = False
         yield first, True, a
+
+
+def longest_increasing_subsequence(iterable, key=None, strict=True):
+    """Return a longest subsequence of *iterable* whose keys are increasing.
+
+        >>> longest_increasing_subsequence([3, 1, 4, 1, 5, 9, 2, 6])
+        [1, 4, 5, 6]
+
+    The items are returned in their original order. If several subsequences
+    share the maximal length, any one of them may be returned.
+
+    Items are compared using *key* if given, otherwise themselves. By default
+    the keys must be strictly increasing; with *strict* set to ``False`` they
+    need only be non-decreasing:
+
+        >>> longest_increasing_subsequence([1, 2, 2, 3], strict=False)
+        [1, 2, 2, 3]
+        >>> longest_increasing_subsequence(['a', 'bb', 'c', 'ddd'], key=len)
+        ['a', 'bb', 'ddd']
+
+    An empty input gives an empty list. This runs in O(n log n) time.
+    """
+    items = list(iterable)
+    keys = items if key is None else [key(x) for x in items]
+    find = bisect_left if strict else bisect_right
+
+    tails = []  # tails[i]: smallest tail key of a subsequence of length i + 1
+    tail_idx = []  # index of the item holding that tail
+    prev = [None] * len(items)
+    for i, k in enumerate(keys):
+        pos = find(tails, k)
+        if pos == len(tails):
+            tails.append(k)
+            tail_idx.append(i)
+        else:
+            tails[pos] = k
+            tail_idx[pos] = i
+        prev[i] = tail_idx[pos - 1] if pos else None
+
+    result = []
+    i = tail_idx[-1] if tail_idx else None
+    while i is not None:
+        result.append(items[i])
+        i = prev[i]
+    result.reverse()
+    return result
 
 
 def locate(iterable, pred=bool, window_size=None):
