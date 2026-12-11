@@ -86,6 +86,7 @@ __all__ = [
     'dft',
     'difference',
     'distinct_combinations',
+    'distinct_permutation_index',
     'distinct_permutations',
     'distribute',
     'divide',
@@ -4587,6 +4588,46 @@ def combination_with_replacement_index(element, iterable):
         if i <= j:
             index += comb(j, i)
 
+    return index
+
+
+def distinct_permutation_index(iterable, permutation):
+    """Return the index of *permutation* in the lexicographically sorted
+    list of distinct permutations of the items of *iterable*, without
+    generating them. Items may repeat.
+
+        >>> distinct_permutation_index('aab', 'aba')
+        1
+        >>> list(distinct_permutations('aab'))
+        [('a', 'a', 'b'), ('a', 'b', 'a'), ('b', 'a', 'a')]
+
+    Items must be hashable and orderable.
+
+    ``ValueError`` will be raised if *permutation* is not a rearrangement of
+    the items of *iterable*.
+    """
+    permutation = list(permutation)
+    counts = Counter(iterable)
+    if Counter(permutation) != counts:
+        raise ValueError('permutation is not a rearrangement of iterable')
+
+    keys = sorted(counts)
+    n = len(permutation)
+    total = math.factorial(n)
+    for c in counts.values():
+        total //= math.factorial(c)
+
+    index = 0
+    for x in permutation:
+        smaller = 0
+        for k in keys:
+            if k >= x:
+                break
+            smaller += counts[k]
+        index += total * smaller // n
+        total = total * counts[x] // n
+        counts[x] -= 1
+        n -= 1
     return index
 
 
