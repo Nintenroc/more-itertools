@@ -7561,3 +7561,34 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class IsSubsequenceTests(TestCase):
+    def test_true(self):
+        self.assertTrue(mi.is_subsequence('ace', 'abcde'))
+        self.assertTrue(mi.is_subsequence('abc', 'abc'))
+        self.assertTrue(mi.is_subsequence([1, 3], iter([1, 2, 3])))
+
+    def test_false(self):
+        self.assertFalse(mi.is_subsequence('aec', 'abcde'))
+        self.assertFalse(mi.is_subsequence('abcd', 'abc'))
+
+    def test_single_use(self):
+        self.assertFalse(mi.is_subsequence('aa', 'abc'))
+        self.assertTrue(mi.is_subsequence('aa', 'aba'))
+
+    def test_empty(self):
+        self.assertTrue(mi.is_subsequence('', 'abc'))
+        self.assertTrue(mi.is_subsequence('', ''))
+        self.assertFalse(mi.is_subsequence('a', ''))
+        hay = iter('abc')
+        self.assertTrue(mi.is_subsequence([], hay))
+        self.assertEqual(list(hay), ['a', 'b', 'c'])
+
+    def test_infinite(self):
+        self.assertTrue(mi.is_subsequence([3, 5], count()))
+
+    def test_lazy(self):
+        hay = iter('abcde')
+        self.assertTrue(mi.is_subsequence('ac', hay))
+        self.assertEqual(list(hay), ['d', 'e'])
