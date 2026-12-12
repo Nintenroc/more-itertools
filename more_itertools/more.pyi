@@ -59,6 +59,7 @@ __all__ = [
     'dft',
     'difference',
     'distinct_combinations',
+    'distinct_permutation_index',
     'distinct_permutations',
     'distribute',
     'divide',
@@ -232,6 +233,9 @@ def strictly_n(
     too_short: _GenFn | None = ...,
     too_long: _GenFn | None = ...,
 ) -> Iterator[_T]: ...
+def distinct_permutation_index(
+    iterable: Iterable[_T], permutation: Iterable[_T]
+) -> int: ...
 def distinct_permutations(
     iterable: Iterable[_T], r: int | None = ...
 ) -> Iterator[tuple[_T, ...]]: ...
