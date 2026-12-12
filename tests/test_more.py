@@ -7561,3 +7561,43 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class DistinctPermutationIndexTests(TestCase):
+    def test_basic(self):
+        self.assertEqual(mi.distinct_permutation_index('aab', 'aba'), 1)
+
+    def test_matches_enumeration(self):
+        for iterable in ('', 'a', 'aab', 'abc', 'aabbc', 'mississip'):
+            perms = sorted(set(permutations(iterable)))
+            for i, p in enumerate(perms):
+                self.assertEqual(
+                    mi.distinct_permutation_index(iter(iterable), iter(p)), i
+                )
+
+    def test_unsortable(self):
+        items = [1, 'a', 1]
+        perms = list(mi.distinct_permutations([1, 1, 'a']))
+        indexes = {mi.distinct_permutation_index(items, p) for p in perms}
+        self.assertEqual(indexes, {0, 1, 2})
+
+    def test_not_rearrangement(self):
+        for it, p in (('aab', 'abb'), ('aab', 'aa'), ('aab', 'aabb')):
+            with self.assertRaises(ValueError):
+                mi.distinct_permutation_index(it, p)
+
+    def test_large(self):
+        import random
+        import time
+
+        rng = random.Random(1)
+        items = [rng.randrange(6) for _ in range(400)]
+        start = time.perf_counter()
+        for _ in range(20):
+            p = items[:]
+            rng.shuffle(p)
+            mi.distinct_permutation_index(items, p)
+        self.assertLess(time.perf_counter() - start, 10)
+        self.assertEqual(
+            mi.distinct_permutation_index(items, sorted(items)), 0
+        )

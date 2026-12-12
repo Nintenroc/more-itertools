@@ -86,6 +86,7 @@ __all__ = [
     'dft',
     'difference',
     'distinct_combinations',
+    'distinct_permutation_index',
     'distinct_permutations',
     'distribute',
     'divide',
@@ -759,6 +760,56 @@ def strictly_n(iterable, n, too_short=None, too_long=None):
     for item in it:
         too_long(n + 1)
         return
+
+
+def distinct_permutation_index(iterable, permutation):
+    """Return the index of *permutation* in the lexicographically sorted
+    list of the distinct permutations of the items of *iterable*, without
+    generating them.
+
+        >>> distinct_permutation_index('aab', 'aba')
+        1
+        >>> distinct_permutation_index('aab', 'baa')
+        2
+        >>> distinct_permutation_index([3, 1, 2], [1, 2, 3])
+        0
+
+    Items may repeat. If the items are not sortable, they are ordered by
+    first appearance in *iterable*.
+
+    A :exc:`ValueError` is raised if *permutation* is not a rearrangement
+    of the items of *iterable*.
+    """
+    counts = Counter(iterable)
+    perm_items = tuple(permutation)
+    if Counter(perm_items) != counts:
+        raise ValueError('permutation is not a rearrangement of iterable')
+
+    try:
+        keys = sorted(counts)
+    except TypeError:
+        keys = list(counts)
+
+    remaining = len(perm_items)
+    # Number of distinct permutations of the remaining multiset
+    total = math.factorial(remaining)
+    for c in counts.values():
+        total //= math.factorial(c)
+
+    index = 0
+    for item in perm_items:
+        # Permutations starting with value v number total * counts[v] / remaining
+        smaller = 0
+        for key in keys:
+            if key == item:
+                break
+            smaller += counts[key]
+        index += total * smaller // remaining
+        total = total * counts[item] // remaining
+        counts[item] -= 1
+        remaining -= 1
+
+    return index
 
 
 def distinct_permutations(iterable, r=None):
