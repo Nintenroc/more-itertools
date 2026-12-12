@@ -4525,6 +4525,16 @@ class OnlyTests(TestCase):
 
 
 class IchunkedTests(TestCase):
+    def test_zero_does_not_consume(self):
+        it = iter(range(5))
+        self.assertEqual(list(mi.ichunked(it, 0)), [])
+        self.assertEqual(list(it), [0, 1, 2, 3, 4])
+
+    def test_negative_message(self):
+        with self.assertRaises(ValueError) as cm:
+            mi.ichunked([1, 2, 3], -1)
+        self.assertIn('n must be at least 0', str(cm.exception))
+
     def test_even(self):
         iterable = (str(x) for x in range(10))
         actual = [''.join(c) for c in mi.ichunked(iterable, 5)]
