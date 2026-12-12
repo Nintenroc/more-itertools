@@ -111,6 +111,7 @@ __all__ = [
     'is_sorted',
     'islice_extended',
     'iter_suppress',
+    'interval_union',
     'iterate',
     'join_mappings',
     'last',
@@ -4109,6 +4110,31 @@ def is_sorted(iterable, key=None, reverse=False, strict=False):
     if reverse:
         b, a = a, b
     return all(map(lt, a, b)) if strict else not any(map(lt, b, a))
+
+
+def interval_union(intervals):
+    """Return the union of half-open intervals *(start, end)* as a sorted list
+    of disjoint ``(start, end)`` tuples.
+
+    >>> interval_union([(5, 8), (1, 3), (2, 4)])
+    [(1, 4), (5, 8)]
+
+    Empty intervals (``start >= end``) are ignored, and touching intervals
+    are merged:
+
+    >>> interval_union([(1, 2), (2, 3), (7, 7), (9, 4)])
+    [(1, 3)]
+
+    Runs in O(n log n) time.
+    """
+    result = []
+    for start, end in sorted((a, b) for a, b in intervals if a < b):
+        if result and start <= result[-1][1]:
+            if end > result[-1][1]:
+                result[-1] = (result[-1][0], end)
+        else:
+            result.append((start, end))
+    return result
 
 
 class AbortThread(BaseException):
