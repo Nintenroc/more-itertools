@@ -84,6 +84,7 @@ __all__ = [
     'is_sorted',
     'islice_extended',
     'iter_suppress',
+    'interval_union',
     'iterate',
     'join_mappings',
     'last',
@@ -770,6 +771,10 @@ def is_sorted(
     reverse: bool = False,
     strict: bool = False,
 ) -> bool: ...
+
+def interval_union(
+    intervals: Iterable[tuple[_T, _T]],
+) -> list[tuple[_T, _T]]: ...
 
 class AbortThread(BaseException):
     pass
