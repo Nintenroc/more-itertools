@@ -3718,12 +3718,20 @@ def ichunked(iterable, n):
     [8, 9, 10, 11]
 
     """
-    iterator = iter(iterable)
-    for first in iterator:
-        rest = islice(iterator, n - 1)
-        cache, cacher = tee(rest)
-        yield chain([first], rest, cache)
-        consume(cacher)
+    if n < 0:
+        raise ValueError('n must be at least 0')
+
+    def gen():
+        if n == 0:
+            return
+        iterator = iter(iterable)
+        for first in iterator:
+            rest = islice(iterator, n - 1)
+            cache, cacher = tee(rest)
+            yield chain([first], rest, cache)
+            consume(cacher)
+
+    return gen()
 
 
 def iequals(*iterables):
