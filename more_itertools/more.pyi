@@ -56,6 +56,7 @@ __all__ = [
     'count_cycle',
     'countable',
     'derangements',
+    'diagonal_product',
     'dft',
     'difference',
     'distinct_combinations',
@@ -337,6 +338,7 @@ def padded(
 def repeat_last(iterable: Iterable[_T]) -> Iterator[_T]: ...
 @overload
 def repeat_last(iterable: Iterable[_T], default: _U) -> Iterator[_T | _U]: ...
+def diagonal_product(*iterables: Iterable[Any]) -> Iterator[tuple[Any, ...]]: ...
 def distribute(n: int, iterable: Iterable[_T]) -> list[Iterator[_T]]: ...
 @overload
 def stagger(

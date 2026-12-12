@@ -83,6 +83,7 @@ __all__ = [
     'count_cycle',
     'countable',
     'derangements',
+    'diagonal_product',
     'dft',
     'difference',
     'distinct_combinations',
@@ -1860,6 +1861,71 @@ def repeat_last(iterable, default=None):
         yield item
     final = default if item is _marker else item
     yield from repeat(final)
+
+
+def diagonal_product(*iterables):
+    """Cartesian product that also works with infinite iterables.
+
+    Tuples are yielded ordered by the sum of the indices of their items,
+    then by those indices in lexicographic order:
+
+        >>> from itertools import count
+        >>> from more_itertools import take
+        >>> take(5, diagonal_product(count(), 'ab'))
+        [(0, 'a'), (0, 'b'), (1, 'a'), (1, 'b'), (2, 'a')]
+
+    Every tuple of the product is yielded exactly once. Finite and infinite
+    iterables may be mixed; if all are finite the output terminates, and if
+    any is empty nothing is yielded:
+
+        >>> list(diagonal_product('ab', 'xy'))
+        [('a', 'x'), ('a', 'y'), ('b', 'x'), ('b', 'y')]
+        >>> list(diagonal_product())
+        [()]
+
+    Inputs are read lazily: after all tuples whose indices sum to ``s`` or
+    less have been yielded, no input has been consumed beyond ``s + 1`` items.
+    Consumed items are cached, so memory use grows with the items read.
+    """
+    n = len(iterables)
+    if n == 0:
+        yield ()
+        return
+
+    iterators = [iter(it) for it in iterables]
+    caches = [[] for _ in iterators]
+    done = [False] * n
+
+    def fill(i, size):
+        cache = caches[i]
+        if len(cache) < size and not done[i]:
+            cache.extend(islice(iterators[i], size - len(cache)))
+            if len(cache) < size:
+                done[i] = True
+        return len(cache)
+
+    def compositions(i, remaining):
+        # Index tuples for iterables i.. whose indices sum to `remaining`
+        size = len(caches[i])
+        if i == n - 1:
+            if remaining < size:
+                yield (remaining,)
+            return
+        for k in range(min(remaining, size - 1) + 1):
+            for rest in compositions(i + 1, remaining - k):
+                yield (k,) + rest
+
+    s = 0
+    while True:
+        if any(fill(i, s + 1) == 0 for i in range(n)):
+            return
+        found = False
+        for idx in compositions(0, s):
+            found = True
+            yield tuple(caches[i][j] for i, j in enumerate(idx))
+        if not found:
+            return
+        s += 1
 
 
 def distribute(n, iterable):
