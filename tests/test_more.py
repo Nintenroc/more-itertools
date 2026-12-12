@@ -7561,3 +7561,43 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class DiagonalProductTests(TestCase):
+    def test_infinite(self):
+        actual = list(islice(mi.diagonal_product(count(), 'ab'), 5))
+        expected = [(0, 'a'), (0, 'b'), (1, 'a'), (1, 'b'), (2, 'a')]
+        self.assertEqual(actual, expected)
+
+    def test_finite(self):
+        for args in [('ab', 'xyz', range(2)), ('abc',), ('a', 'b', 'c')]:
+            actual = list(mi.diagonal_product(*args))
+            self.assertEqual(sorted(actual), sorted(product(*args)))
+            self.assertEqual(len(actual), len(set(actual)))
+
+    def test_order(self):
+        actual = list(mi.diagonal_product(range(3), range(2)))
+        expected = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)]
+        self.assertEqual(actual, expected)
+
+    def test_two_infinite(self):
+        actual = list(islice(mi.diagonal_product(count(), count()), 28))
+        self.assertEqual(len(set(actual)), 28)
+        expected = [(0, 0), (0, 1), (1, 0), (0, 2), (1, 1), (2, 0)]
+        self.assertEqual(actual[:6], expected)
+
+    def test_no_iterables(self):
+        self.assertEqual(list(mi.diagonal_product()), [()])
+
+    def test_empty(self):
+        self.assertEqual(list(mi.diagonal_product('ab', [])), [])
+        self.assertEqual(list(mi.diagonal_product(count(), [])), [])
+        self.assertEqual(list(mi.diagonal_product([], count())), [])
+
+    def test_lazy(self):
+        for s in range(5):
+            a, b = count(), count()
+            it = mi.diagonal_product(a, b)
+            list(islice(it, (s + 1) * (s + 2) // 2))
+            self.assertLessEqual(next(a), s + 1)
+            self.assertLessEqual(next(b), s + 1)
