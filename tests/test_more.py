@@ -261,6 +261,24 @@ class PeekableMixinTests:
 class PeekableTests(PeekableMixinTests, TestCase):
     cls = mi.peekable
 
+    def test_negative_step_no_stop_reads_lazily(self):
+        p = mi.peekable(iter(range(100)))
+        self.assertEqual(p[5::-1], [5, 4, 3, 2, 1, 0])
+        self.assertEqual(next(iter(p._it)), 6)
+
+        p = mi.peekable(iter(range(100)))
+        self.assertEqual(p[4::-2], [4, 2, 0])
+        self.assertEqual(next(iter(p._it)), 5)
+
+    def test_negative_step_infinite_source(self):
+        p = mi.peekable(count())
+        self.assertEqual(p[3::-1], [3, 2, 1, 0])
+        self.assertEqual(p[10::-5], [10, 5, 0])
+
+    def test_negative_step_short_source(self):
+        p = mi.peekable(iter(range(3)))
+        self.assertEqual(p[10::-1], [2, 1, 0])
+
     def test_indexing(self):
         """
         Indexing into the peekable shouldn't advance the iterator.
