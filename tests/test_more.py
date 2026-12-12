@@ -4992,6 +4992,43 @@ class BarelySortable:
         return int(self.value)
 
 
+class IsSubsequenceTests(TestCase):
+    def test_true(self):
+        self.assertTrue(mi.is_subsequence('ace', 'abcde'))
+        self.assertTrue(mi.is_subsequence('abc', 'abc'))
+        self.assertTrue(mi.is_subsequence([1, 3], iter([1, 2, 3])))
+
+    def test_false(self):
+        self.assertFalse(mi.is_subsequence('aec', 'abcde'))
+        self.assertFalse(mi.is_subsequence('abcdef', 'abcde'))
+
+    def test_single_use(self):
+        self.assertFalse(mi.is_subsequence('aa', 'abc'))
+        self.assertTrue(mi.is_subsequence('aa', 'aba'))
+
+    def test_empty(self):
+        self.assertTrue(mi.is_subsequence('', 'abc'))
+        self.assertTrue(mi.is_subsequence('', ''))
+        self.assertFalse(mi.is_subsequence('a', ''))
+
+        def bad():
+            raise AssertionError('consumed')
+            yield
+
+        self.assertTrue(mi.is_subsequence([], bad()))
+
+    def test_infinite_haystack(self):
+        self.assertTrue(mi.is_subsequence([3, 6, 9], count()))
+
+    def test_lazy(self):
+        hay = iter('abcdef')
+        self.assertTrue(mi.is_subsequence('bc', hay))
+        self.assertEqual(next(hay), 'd')
+
+    def test_iterator_needle(self):
+        self.assertTrue(mi.is_subsequence(iter('ac'), iter('abc')))
+
+
 class IsSortedTests(TestCase):
     def test_basic(self):
         for iterable, kwargs, expected in [
