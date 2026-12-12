@@ -1020,3 +1020,8 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def rank(
+    iterable: Iterable[_T],
+    key: Callable[[_T], Any] | None = ...,
+    method: str = ...,
+) -> list[int]: ...
