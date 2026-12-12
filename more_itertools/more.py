@@ -7,7 +7,7 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
 from functools import cached_property, partial, wraps
-from heapq import heapify, heapreplace
+from heapq import heapify, heappop, heappush, heapreplace
 from itertools import (
     chain,
     combinations,
@@ -170,6 +170,7 @@ __all__ = [
     'synchronized',
     'takewhile_inclusive',
     'time_limited',
+    'toposort',
     'unique_in_window',
     'unique_to_each',
     'unzip',
@@ -5681,3 +5682,62 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def toposort(dependencies):
+    """Return a list of the nodes in *dependencies*, each placed after all of
+    the nodes it depends on.
+
+    *dependencies* maps each node to an iterable of the nodes it depends on.
+    Nodes that only appear as dependencies are included too.
+
+    >>> toposort({'c': ['a'], 'b': [], 'a': []})
+    ['a', 'c', 'b']
+
+    The order is deterministic: among the nodes whose dependencies are all
+    placed, the one that appeared first when scanning the mapping (each key,
+    then its dependencies in order) is placed next.
+
+    Duplicate dependencies are allowed. :exc:`ValueError` is raised if there
+    is a cycle, including a node that depends on itself.
+
+    Runs in O((V + E) log V) time.
+    """
+    index = {}
+    nodes = []
+
+    def get_index(node):
+        try:
+            return index[node]
+        except KeyError:
+            index[node] = i = len(nodes)
+            nodes.append(node)
+            return i
+
+    edges = set()
+    for node, deps in dependencies.items():
+        i = get_index(node)
+        for dep in deps:
+            edges.add((get_index(dep), i))
+
+    n = len(nodes)
+    dependents = [[] for _ in range(n)]
+    waiting = [0] * n
+    for dep, i in edges:
+        dependents[dep].append(i)
+        waiting[i] += 1
+
+    ready = [i for i in range(n) if not waiting[i]]
+    heapify(ready)
+    result = []
+    while ready:
+        i = heappop(ready)
+        result.append(nodes[i])
+        for j in dependents[i]:
+            waiting[j] -= 1
+            if not waiting[j]:
+                heappush(ready, j)
+
+    if len(result) != n:
+        raise ValueError('dependencies contain a cycle')
+    return result

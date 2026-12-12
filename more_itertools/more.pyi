@@ -1020,3 +1020,6 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def toposort(
+    dependencies: Mapping[_T, Iterable[_T]],
+) -> list[_T]: ...
