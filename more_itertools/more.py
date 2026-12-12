@@ -7,6 +7,7 @@ from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
 from contextlib import suppress
 from functools import cached_property, partial, wraps
+from bisect import bisect_left, bisect_right
 from heapq import heapify, heapreplace
 from itertools import (
     chain,
@@ -116,6 +117,7 @@ __all__ = [
     'last',
     'locate',
     'longest_common_prefix',
+    'longest_increasing_subsequence',
     'lstrip',
     'make_decorator',
     'map_except',
@@ -2610,6 +2612,51 @@ def locate(iterable, pred=bool, window_size=None):
         count(),
         (pred(*(x for x in w if x is not _marker)) for w in it),
     )
+
+
+def longest_increasing_subsequence(iterable, key=None, strict=True):
+    """Return a longest subsequence of *iterable* whose keys are increasing.
+
+    >>> longest_increasing_subsequence([3, 1, 4, 1, 5, 9, 2, 6, 7])
+    [1, 4, 5, 6, 7]
+
+    By default the keys must be strictly increasing. With *strict* set to
+    ``False`` they need only be non-decreasing:
+
+    >>> longest_increasing_subsequence([1, 2, 2, 3, 1], strict=False)
+    [1, 2, 2, 3]
+
+    Items are compared by ``key(item)`` if *key* is given. If several
+    subsequences share the maximal length, any one of them may be returned.
+    Runs in O(n log n) time.
+
+    >>> longest_increasing_subsequence(['a', 'bbb', 'cc', 'dddd'], key=len)
+    ['a', 'cc', 'dddd']
+    """
+    items = list(iterable)
+    keys = items if key is None else [key(x) for x in items]
+    find = bisect_left if strict else bisect_right
+
+    tails = []  # tails[i]: smallest tail key of an increasing run of length i+1
+    tail_idx = []  # index into items of that tail
+    prev = [None] * len(items)
+    for i, k in enumerate(keys):
+        pos = find(tails, k)
+        if pos == len(tails):
+            tails.append(k)
+            tail_idx.append(i)
+        else:
+            tails[pos] = k
+            tail_idx[pos] = i
+        prev[i] = tail_idx[pos - 1] if pos else None
+
+    result = []
+    i = tail_idx[-1] if tail_idx else None
+    while i is not None:
+        result.append(items[i])
+        i = prev[i]
+    result.reverse()
+    return result
 
 
 def longest_common_prefix(iterables):

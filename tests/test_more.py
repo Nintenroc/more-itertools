@@ -7561,3 +7561,66 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class LongestIncreasingSubsequenceTests(TestCase):
+    def test_basic(self):
+        self.assertEqual(mi.longest_increasing_subsequence([]), [])
+        self.assertEqual(mi.longest_increasing_subsequence([7]), [7])
+        self.assertEqual(
+            mi.longest_increasing_subsequence([3, 1, 4, 1, 5, 9, 2, 6, 7]),
+            [1, 4, 5, 6, 7],
+        )
+
+    def test_strict(self):
+        self.assertEqual(mi.longest_increasing_subsequence([2, 2, 2]), [2])
+        self.assertEqual(
+            mi.longest_increasing_subsequence([2, 2, 2], strict=False),
+            [2, 2, 2],
+        )
+        self.assertEqual(
+            mi.longest_increasing_subsequence([1, 2, 2, 3, 1], strict=False),
+            [1, 2, 2, 3],
+        )
+
+    def test_key(self):
+        self.assertEqual(
+            mi.longest_increasing_subsequence(
+                ['a', 'bbb', 'cc', 'dddd'], key=len
+            ),
+            ['a', 'cc', 'dddd'],
+        )
+        self.assertEqual(
+            len(
+                mi.longest_increasing_subsequence([1, 2, 3], key=lambda x: -x)
+            ),
+            1,
+        )
+
+    def test_brute_force(self):
+        from itertools import combinations
+        from random import Random
+
+        rng = Random(1)
+        for _ in range(200):
+            data = [rng.randrange(6) for _ in range(rng.randrange(9))]
+            for strict in (True, False):
+                ok = (lambda a, b: a < b) if strict else (lambda a, b: a <= b)
+                best = 0
+                for r in range(len(data) + 1):
+                    for c in combinations(data, r):
+                        if all(ok(a, b) for a, b in zip(c, c[1:])):
+                            best = r
+                got = mi.longest_increasing_subsequence(data, strict=strict)
+                self.assertEqual(len(got), best)
+                self.assertTrue(all(ok(a, b) for a, b in zip(got, got[1:])))
+                it = iter(data)
+                self.assertTrue(all(x in it for x in got))
+
+    def test_large(self):
+        from random import Random
+
+        rng = Random(2)
+        data = [rng.randrange(10**9) for _ in range(100_000)]
+        got = mi.longest_increasing_subsequence(data)
+        self.assertTrue(all(a < b for a, b in zip(got, got[1:])))
