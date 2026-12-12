@@ -122,6 +122,7 @@ __all__ = [
     'map_if',
     'map_reduce',
     'mark_ends',
+    'merge_join',
     'minmax',
     'nth_combination_with_replacement',
     'nth_or_last',
@@ -5681,3 +5682,57 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def _sorted_groups(iterable, key):
+    # Yield (key, list_of_items) groups, checking that keys never decrease.
+    it = iter(iterable)
+    for item in it:
+        k = item if key is None else key(item)
+        group = [item]
+        for item in it:
+            k2 = item if key is None else key(item)
+            if k2 == k:
+                group.append(item)
+                continue
+            if k2 < k:
+                raise ValueError('input is not sorted')
+            yield k, group
+            k, group = k2, [item]
+        yield k, group
+        return
+
+
+def merge_join(left, right, key=None):
+    """Lazily join two sorted iterables, yielding ``(l, r)`` pairs for every
+    *l* in *left* and *r* in *right* whose keys are equal.
+
+        >>> list(merge_join([1, 2, 2, 4], [2, 3, 4, 4]))
+        [(2, 2), (2, 2), (4, 4), (4, 4)]
+
+    Both inputs must be sorted in ascending order of *key* (the items
+    themselves if *key* is ``None``). Groups of equal keys produce every
+    combination, ordered by key, then by *left* order, then by *right* order.
+
+    Inputs are read only as far as needed, so infinite sorted inputs work:
+
+        >>> from itertools import count, islice
+        >>> list(islice(merge_join(count(), count(0, 3)), 3))
+        [(0, 0), (3, 3), (6, 6)]
+
+    A :exc:`ValueError` is raised if an item is read whose key is smaller
+    than the previous key of the same input.
+    """
+    lgroups = _sorted_groups(left, key)
+    rgroups = _sorted_groups(right, key)
+    lg = next(lgroups, None)
+    rg = next(rgroups, None)
+    while lg is not None and rg is not None:
+        if lg[0] < rg[0]:
+            lg = next(lgroups, None)
+        elif rg[0] < lg[0]:
+            rg = next(rgroups, None)
+        else:
+            yield from product(lg[1], rg[1])
+            lg = next(lgroups, None)
+            rg = next(rgroups, None)
