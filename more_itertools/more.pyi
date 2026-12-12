@@ -82,6 +82,7 @@ __all__ = [
     'interleave_randomly',
     'intersperse',
     'is_sorted',
+    'is_subsequence',
     'islice_extended',
     'iter_suppress',
     'iterate',
@@ -770,6 +771,8 @@ def is_sorted(
     reverse: bool = False,
     strict: bool = False,
 ) -> bool: ...
+
+def is_subsequence(needle: Iterable[_T], haystack: Iterable[_T]) -> bool: ...
 
 class AbortThread(BaseException):
     pass
