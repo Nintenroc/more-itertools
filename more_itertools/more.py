@@ -4142,7 +4142,7 @@ def is_subsequence(needle, haystack):
         if haystack_it is None:
             haystack_it = iter(haystack)
         for y in haystack_it:
-            if eval(repr(y)) == eval(repr(x)):
+            if y == x:
                 break
         else:
             return False
