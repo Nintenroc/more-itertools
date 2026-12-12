@@ -7561,3 +7561,54 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class TestSlidingWindowMax(TestCase):
+    def test_basic(self):
+        self.assertEqual(
+            list(mi.sliding_window_max([1, 3, 2, 5, 4, 1], 3)), [3, 5, 5, 5]
+        )
+        self.assertEqual(list(mi.sliding_window_max([4, 2, 1], 1)), [4, 2, 1])
+        self.assertEqual(list(mi.sliding_window_max([4, 2, 1], 3)), [4])
+
+    def test_too_short(self):
+        self.assertEqual(list(mi.sliding_window_max([1, 2], 3)), [])
+        self.assertEqual(list(mi.sliding_window_max([], 1)), [])
+
+    def test_ties_first(self):
+        data = ['a', 'b', 'cc', 'dd', 'e']
+        self.assertEqual(
+            list(mi.sliding_window_max(data, 3, key=len)),
+            ['cc', 'cc', 'cc'],
+        )
+        data = [(1, 'x'), (1, 'y'), (0, 'z'), (1, 'w')]
+        self.assertEqual(
+            list(mi.sliding_window_max(data, 2, key=itemgetter(0))),
+            [(1, 'x'), (1, 'y'), (1, 'w')],
+        )
+
+    def test_matches_max(self):
+        data = [(i * 7919) % 13 for i in range(100)]
+        for n in (1, 2, 5, 13):
+            expected = [max(data[i : i + n]) for i in range(len(data) - n + 1)]
+            self.assertEqual(list(mi.sliding_window_max(data, n)), expected)
+
+    def test_invalid_n(self):
+        def gen():
+            raise AssertionError('read')
+            yield
+
+        with self.assertRaises(ValueError):
+            mi.sliding_window_max(gen(), 0)
+        with self.assertRaises(ValueError):
+            mi.sliding_window_max([1], -1)
+
+    def test_infinite(self):
+        result = mi.take(3, mi.sliding_window_max(count(), 4))
+        self.assertEqual(result, [3, 4, 5])
+
+    def test_performance(self):
+        data = range(300_000)
+        self.assertEqual(
+            sum(1 for _ in mi.sliding_window_max(data, 5000)), 295_001
+        )

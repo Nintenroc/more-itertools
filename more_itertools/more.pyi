@@ -127,6 +127,7 @@ __all__ = [
     'side_effect',
     'sized_iterator',
     'sliced',
+    'sliding_window_max',
     'sort_together',
     'split_after',
     'split_at',
@@ -1020,3 +1021,8 @@ def synchronized(
 def random_ordered_range(
     *args: int,
 ) -> Iterator[int]: ...
+def sliding_window_max(
+    iterable: Iterable[_T],
+    n: int,
+    key: Callable[[_T], Any] | None = ...,
+) -> Iterator[_T]: ...
