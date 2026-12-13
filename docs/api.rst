@@ -158,7 +158,7 @@ These tools return summarized or aggregated data from an iterable.
 .. autofunction:: ilen
 .. autofunction:: unique_to_each
 .. autofunction:: sample
-.. autofunction:: consecutive_groups(iterable, ordering=lambda x: x)
+.. autofunction:: consecutive_groups(iterable, ordering=lambda x: x, *, max_gap=1)
 .. autoclass:: run_length
 .. autofunction:: map_reduce
 .. autofunction:: join_mappings

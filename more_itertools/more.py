@@ -2858,7 +2858,7 @@ def always_reversible(iterable):
         return reversed(list(iterable))
 
 
-def consecutive_groups(iterable, ordering=None):
+def consecutive_groups(iterable, ordering=None, *, max_gap=None):
     """Yield groups of consecutive items using :func:`itertools.groupby`.
     The *ordering* function determines whether two items are adjacent by
     returning their position.
@@ -2898,14 +2898,46 @@ def consecutive_groups(iterable, ordering=None):
         >>> saved_groups
         [[1, 2], [11, 12], [21, 22]]
 
-    """
-    if ordering is None:
-        key = lambda x: x[0] - x[1]
-    else:
-        key = lambda x: x[0] - ordering(x[1])
+    By default, neighbours must differ by exactly 1. Use the keyword-only
+    *max_gap* to also keep neighbours together when their ordering values
+    differ by more than 0 and at most *max_gap*. Duplicates and steps backwards
+    always start a new group. *max_gap* must be positive.
 
-    for k, g in groupby(enumerate(iterable), key=key):
-        yield map(itemgetter(1), g)
+        >>> iterable = [1, 3, 5, 20, 22]
+        >>> for group in consecutive_groups(iterable, max_gap=2):
+        ...     print(list(group))
+        [1, 3, 5]
+        [20, 22]
+
+    """
+    if max_gap is None:
+        if ordering is None:
+            key = lambda x: x[0] - x[1]
+        else:
+            key = lambda x: x[0] - ordering(x[1])
+
+        for k, g in groupby(enumerate(iterable), key=key):
+            yield map(itemgetter(1), g)
+        return
+
+    if max_gap <= 0:
+        raise ValueError('max_gap must be greater than 0')
+
+    if ordering is None:
+        ordering = lambda x: x
+
+    state = [0, None, False]  # group id, previous value, has previous
+
+    def key(item):
+        value = ordering(item)
+        if state[2] and not (0 < value - state[1] <= max_gap):
+            state[0] += 1
+        state[1] = value
+        state[2] = True
+        return state[0]
+
+    for k, g in groupby(iterable, key=key):
+        yield g
 
 
 def difference(iterable, func=sub, *, initial=None):
