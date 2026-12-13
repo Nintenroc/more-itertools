@@ -3750,6 +3750,79 @@ class ConsecutiveGroupsTest(TestCase):
         ]
         self.assertEqual(actual, expected)
 
+    def _groups(self, *args, **kwargs):
+        return [list(g) for g in mi.consecutive_groups(*args, **kwargs)]
+
+    def test_max_gap_basic(self):
+        self.assertEqual(
+            self._groups([1, 3, 5, 20], max_gap=2), [[1, 3, 5], [20]]
+        )
+
+    def test_default_unchanged(self):
+        self.assertEqual(
+            self._groups([1, 2, 3, 10, 11, 20]), [[1, 2, 3], [10, 11], [20]]
+        )
+
+    def test_max_gap_one_matches_default(self):
+        cases = [
+            ([-10, -8, -7, -6, 1, 2, 4, 5, -1, 7], None),
+            (['1', '10', '11', '20', '21', '22', '30', '31'], int),
+            ([1, 2, 2, 3], None),
+            ([5, 4, 3], None),
+        ]
+        for iterable, ordering in cases:
+            with self.subTest(iterable=iterable):
+                default = self._groups(iterable, ordering)
+                self.assertEqual(
+                    self._groups(iterable, ordering, max_gap=1), default
+                )
+        self.assertEqual(self._groups([1, 2, 2, 3], max_gap=1), [[1, 2], [2, 3]])
+        self.assertEqual(self._groups([5, 4, 3], max_gap=1), [[5], [4], [3]])
+
+    def test_max_gap_duplicate_opens_group(self):
+        self.assertEqual(
+            self._groups([1, 2, 2, 4], max_gap=2), [[1, 2], [2, 4]]
+        )
+
+    def test_max_gap_backwards_opens_group(self):
+        self.assertEqual(self._groups([6, 4, 5], max_gap=3), [[6], [4, 5]])
+
+    def test_max_gap_with_ordering(self):
+        self.assertEqual(
+            self._groups('acegkm', ord, max_gap=2),
+            [['a', 'c', 'e', 'g'], ['k', 'm']],
+        )
+
+    def test_max_gap_float(self):
+        self.assertEqual(
+            self._groups([0.0, 0.5, 1.2, 3.0], max_gap=0.75),
+            [[0.0, 0.5, 1.2], [3.0]],
+        )
+
+    def test_max_gap_empty(self):
+        self.assertEqual(self._groups([], max_gap=3), [])
+
+    def test_max_gap_invalid(self):
+        for bad in (0, -1):
+            with self.subTest(max_gap=bad):
+                with self.assertRaises(ValueError):
+                    list(mi.consecutive_groups([1, 2], max_gap=bad))
+
+    def test_max_gap_keyword_only(self):
+        with self.assertRaises(TypeError):
+            mi.consecutive_groups([1, 2], None, 2)
+
+    def test_max_gap_lazy_iterators(self):
+        result = mi.consecutive_groups(iter([1, 3, 5, 20]), max_gap=2)
+        self.assertIsInstance(result, Iterator)
+        self.assertNotIsInstance(result, (list, tuple))
+        for g in result:
+            self.assertIsInstance(g, Iterator)
+            self.assertNotIsInstance(g, (list, tuple))
+
+    def test_in_all(self):
+        self.assertIn('consecutive_groups', mi.more.__all__)
+
 
 class DifferenceTest(TestCase):
     def test_normal(self):
