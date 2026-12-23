@@ -5554,6 +5554,14 @@ class ChunkedEvenTests(TestCase):
     def test_n_zero(self):
         it = iter('ABC')
         self.assertEqual(list(mi.chunked_even(it, 0)), [])
+        self.assertEqual(list(it), ['A', 'B', 'C'])
+
+    def test_r1_n_zero_does_not_consume(self):
+        # R1/R3: n == 0 must not touch the input (and not hang on infinite)
+        self.assertEqual(list(mi.chunked_even(count(), 0)), [])
+        it = iter('ABC')
+        mi.chunked_even(it, 0)
+        self.assertEqual(list(it), ['A', 'B', 'C'])
 
     def test_n_negative(self):
         it = iter('ABC')

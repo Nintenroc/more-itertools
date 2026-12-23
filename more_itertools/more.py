@@ -4633,7 +4633,6 @@ def chunked_even(iterable, n):
     if n < 0:
         raise ValueError('n must be at least 0')
     if n == 0:
-        list(iterable)
         return iter(())
     return _chunked_even(iterable, n)
 
