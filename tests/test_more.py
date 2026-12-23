@@ -2772,8 +2772,11 @@ class NumericRangeTests(TestCase):
         d = {mi.numeric_range(0, big, 2): 'x'}
         self.assertEqual(d[mi.numeric_range(0, big - 1, 2)], 'x')
 
-    def test_huge_len_overflows(self):
-        self.assertEqual(len(mi.numeric_range(0, 10**30, 2)), (1 << 63) - 1)
+    def test_r1_r2_huge_len_overflows(self):
+        with self.assertRaises(OverflowError):
+            len(range(0, 10**30, 2))
+        with self.assertRaises(OverflowError):
+            len(mi.numeric_range(0, 10**30, 2))
 
     def test_basic(self):
         for args, expected in [
