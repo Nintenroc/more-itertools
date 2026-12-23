@@ -5551,6 +5551,18 @@ class CountableTests(TestCase):
 class ChunkedEvenTests(TestCase):
     """Tests for ``chunked_even()``"""
 
+    def test_n_zero(self):
+        it = iter('ABC')
+        self.assertEqual(list(mi.chunked_even(it, 0)), [])
+        self.assertEqual(list(it), ['A', 'B', 'C'])
+
+    def test_n_negative(self):
+        it = iter('ABC')
+        with self.assertRaises(ValueError) as cm:
+            list(mi.chunked_even(it, -1))
+        self.assertIn('n must be at least 0', str(cm.exception))
+        self.assertEqual(list(it), ['A', 'B', 'C'])
+
     def test_0(self):
         self._test_finite('', 3, [])
 
