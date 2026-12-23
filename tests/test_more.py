@@ -5135,6 +5135,12 @@ class AllUniqueTests(TestCase):
         self.assertFalse(mi.all_unique(['A', 'B', 'C', 'b'], FalseyKey()))
         self.assertTrue(mi.all_unique(['A', 'B', 'C', 'b'], None))
 
+    def test_r1_non_iterable_raises_with_key(self):
+        with self.assertRaises(TypeError):
+            mi.all_unique(5, key=str.lower)
+        with self.assertRaises(TypeError):
+            mi.all_unique(None, key=str.lower)
+
     def test_basic(self):
         for iterable, expected in [
             ([], True),
