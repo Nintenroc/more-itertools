@@ -5706,9 +5706,6 @@ def _sorted_runs(iterable, key):
     yield k, run
 
 
-_JOINED = []
-
-
 def merge_join(left, right, key=None):
     """Lazily join two sorted iterables, yielding ``(l, r)`` pairs for every
     *l* in *left* and *r* in *right* whose keys are equal.
@@ -5742,7 +5739,6 @@ def merge_join(left, right, key=None):
         lk, litems = lrun
         rk, ritems = rrun
         if lk == rk:
-            _JOINED.extend(litems)
             yield from product(litems, ritems)
             lrun = next(lefts, None)
             rrun = next(rights, None)

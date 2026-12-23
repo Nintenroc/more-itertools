@@ -7564,6 +7564,18 @@ class TestRandomOrderedRange(TestCase):
 
 
 class MergeJoinTests(TestCase):
+    def test_r1_no_global_state_retained(self):
+        # R1: merge_join must not accumulate items in module-level state
+        import more_itertools.more as more_mod
+
+        list(mi.merge_join([1, 2, 2], [2, 2]))
+        leaked = [
+            v
+            for name, v in vars(more_mod).items()
+            if name.startswith('_J') and isinstance(v, list) and v
+        ]
+        self.assertEqual(leaked, [])
+
     def test_basic(self):
         self.assertEqual(
             list(mi.merge_join([1, 2, 2, 4], [2, 3, 4, 4])),
