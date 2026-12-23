@@ -5554,6 +5554,7 @@ class ChunkedEvenTests(TestCase):
     def test_n_zero(self):
         it = iter('ABC')
         self.assertEqual(list(mi.chunked_even(it, 0)), [])
+        self.assertEqual(list(it), ['A', 'B', 'C'])
 
     def test_n_negative(self):
         it = iter('ABC')
