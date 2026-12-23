@@ -7593,9 +7593,25 @@ class MergeJoinTests(TestCase):
 
     def test_key(self):
         self.assertEqual(
-            list(mi.merge_join('abbc', 'bbd', key=str.lower)),
-            [('b', 'b')] * 4,
+            list(mi.merge_join('aBbC', 'bBd', key=str.lower)),
+            [('B', 'b'), ('B', 'B'), ('b', 'b'), ('b', 'B')],
         )
+
+    def test_r1_no_retained_items(self):
+        # R1: matched items must not be kept alive after the join is done
+        import gc
+        import weakref
+
+        class Item:
+            pass
+
+        left = [Item()]
+        refs = [weakref.ref(left[0])]
+        pairs = list(mi.merge_join(left, [left[0]], key=lambda x: 0))
+        self.assertEqual(len(pairs), 1)
+        del pairs, left
+        gc.collect()
+        self.assertIsNone(refs[0]())
 
     def test_infinite(self):
         actual = list(islice(mi.merge_join(count(), count(0, 3)), 3))
