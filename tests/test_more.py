@@ -7561,3 +7561,57 @@ class TestRandomOrderedRange(TestCase):
         # Without mitigation the LCG doesn't produce many distinct permutations
         perms = set(tuple(mi.random_ordered_range(6)) for _ in range(10**5))
         self.assertEqual(len(perms), factorial(6))
+
+
+class MergeJoinTests(TestCase):
+    def test_basic(self):
+        self.assertEqual(
+            list(mi.merge_join([1, 2, 2, 4], [2, 3, 4, 4])),
+            [(2, 2), (2, 2), (4, 4), (4, 4)],
+        )
+
+    def test_empty(self):
+        self.assertEqual(list(mi.merge_join([], [1])), [])
+        self.assertEqual(list(mi.merge_join([1], [])), [])
+        self.assertEqual(list(mi.merge_join([], [])), [])
+
+    def test_no_matches(self):
+        self.assertEqual(list(mi.merge_join([1, 3], [2, 4])), [])
+
+    def test_many_to_many_order(self):
+        left = [(1, 'a'), (1, 'b')]
+        right = [(1, 'x'), (1, 'y')]
+        self.assertEqual(
+            list(mi.merge_join(left, right, key=itemgetter(0))),
+            [
+                (left[0], right[0]),
+                (left[0], right[1]),
+                (left[1], right[0]),
+                (left[1], right[1]),
+            ],
+        )
+
+    def test_key(self):
+        self.assertEqual(
+            list(mi.merge_join('abbc', 'bbd', key=str.lower)),
+            [('b', 'b')] * 4,
+        )
+
+    def test_infinite(self):
+        actual = list(islice(mi.merge_join(count(), count(0, 3)), 3))
+        self.assertEqual(actual, [(0, 0), (3, 3), (6, 6)])
+
+    def test_lazy_consumption(self):
+        left = iter([1, 2, 3, 4])
+        right = iter([1, 5])
+        it = mi.merge_join(left, right)
+        self.assertEqual(next(it), (1, 1))
+        self.assertEqual(next(left), 3)
+
+    def test_unsorted(self):
+        with self.assertRaises(ValueError):
+            list(mi.merge_join([1, 3, 2], [1, 2, 3]))
+        with self.assertRaises(ValueError):
+            list(mi.merge_join([1, 2, 3], [2, 3, 1]))
+        with self.assertRaises(ValueError):
+            list(mi.merge_join([3, 2], [3, 2], key=lambda x: x))
