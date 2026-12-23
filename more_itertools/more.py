@@ -122,6 +122,7 @@ __all__ = [
     'map_if',
     'map_reduce',
     'mark_ends',
+    'merge_join',
     'minmax',
     'nth_combination_with_replacement',
     'nth_or_last',
@@ -5681,3 +5682,67 @@ def random_ordered_range(*args):
     n = len(range_object)
     for index in _random_ordered_indices(n):
         yield range_object[index]
+
+
+def _sorted_runs(iterable, key):
+    # Yield (key, items) for each run of equal keys, checking the ordering.
+    it = iter(iterable)
+    for item in it:
+        k = item if key is None else key(item)
+        break
+    else:
+        return
+
+    run = [item]
+    for item in it:
+        k2 = item if key is None else key(item)
+        if k2 == k:
+            run.append(item)
+            continue
+        if k2 < k:
+            raise ValueError('input is not sorted in ascending order of key')
+        yield k, run
+        k, run = k2, [item]
+    yield k, run
+
+
+def merge_join(left, right, key=None):
+    """Lazily join two sorted iterables, yielding ``(l, r)`` pairs for every
+    *l* in *left* and *r* in *right* whose keys are equal.
+
+        >>> list(merge_join([1, 2, 2, 4], [2, 3, 4, 4]))
+        [(2, 2), (2, 2), (4, 4), (4, 4)]
+
+    Both inputs must be sorted in ascending order of *key* (the items
+    themselves if *key* is ``None``). Pairs are produced in increasing key
+    order, then in *left* order, then in *right* order:
+
+        >>> list(merge_join('abbc', 'bbd', key=str.lower))
+        [('b', 'b'), ('b', 'b'), ('b', 'b'), ('b', 'b')]
+
+    Inputs are only consumed as far as needed, so infinite iterables work:
+
+        >>> list(islice(merge_join(count(), count(0, 3)), 3))
+        [(0, 0), (3, 3), (6, 6)]
+
+    Items sharing a key are buffered, so a single group of equal keys must
+    fit in memory.
+
+    A :exc:`ValueError` is raised if an item is read whose key is smaller than
+    the previous key of the same input.
+    """
+    lefts = _sorted_runs(left, key)
+    rights = _sorted_runs(right, key)
+    lrun = next(lefts, None)
+    rrun = next(rights, None)
+    while lrun is not None and rrun is not None:
+        lk, litems = lrun
+        rk, ritems = rrun
+        if lk == rk:
+            yield from product(litems, ritems)
+            lrun = next(lefts, None)
+            rrun = next(rights, None)
+        elif lk < rk:
+            lrun = next(lefts, None)
+        else:
+            rrun = next(rights, None)
