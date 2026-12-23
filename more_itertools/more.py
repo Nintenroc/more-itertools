@@ -2427,7 +2427,7 @@ class numeric_range(Sequence):
             return takewhile(partial(lt, self._stop), values)
 
     def __len__(self):
-        return min(self._len, (1 << 63) - 1)
+        return self._len
 
     @cached_property
     def _len(self):
