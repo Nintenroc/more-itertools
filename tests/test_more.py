@@ -7601,6 +7601,18 @@ class MergeJoinTests(TestCase):
         actual = list(islice(mi.merge_join(count(), count(0, 3)), 3))
         self.assertEqual(actual, [(0, 0), (3, 3), (6, 6)])
 
+    def test_r1_no_module_level_retention(self):
+        # R1: merge_join must not keep matched items in module-level state
+        import more_itertools.more as m
+
+        before = {
+            n: len(v) for n, v in vars(m).items() if isinstance(v, list)
+        }
+        list(mi.merge_join(range(100), range(100)))
+        after = {n: len(v) for n, v in vars(m).items() if isinstance(v, list)}
+        self.assertEqual(before, after)
+        self.assertFalse(hasattr(m, '_JOINED'))
+
     def test_lazy_consumption(self):
         left = iter([1, 2, 3, 4])
         right = iter([1, 5])
